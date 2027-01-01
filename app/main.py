@@ -5,14 +5,17 @@ from dotenv import load_dotenv
 from app.config import load_config
 from infra.db.creation import DBCreation
 from infra.db.repository import DBRepository
+from infra.logging import get_logger, setup_logging
 from services.bot.connection import connect_telebot
+
+logger = get_logger("app.main")
 
 
 def main_function(
     dbname: str, user: str, password: str, host: str, port: str, token: str
 ) -> None:
 
-    print("ПОДКЛЮЧЕНИЕ К БАЗЕ ДАННЫХ...")
+    logger.info("Подключение к базе данных...")
 
     database = DBCreation(
         dbname=dbname, user=user, password=password, host=host, port=port
@@ -30,11 +33,12 @@ def main_function(
         dbname=dbname, user=user, password=password, host=host, port=port
     )
 
-    print("ПОДКЛЮЧЕНИЕ К ЧАТ-БОТУ...")
+    logger.info("Подключение к чат-боту...")
 
     connect_telebot(repository=repository, token=token)
 
 
 if __name__ == "__main__":
     load_dotenv()
+    setup_logging()
     main_function(**load_config())

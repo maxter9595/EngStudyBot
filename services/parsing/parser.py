@@ -7,7 +7,10 @@ import requests
 from bs4 import BeautifulSoup
 from fake_headers import Headers
 
+from infra.logging import get_logger
 from infra.storage import get_audio_dir
+
+logger = get_logger("services.parsing")
 
 
 class Parsing:
@@ -45,7 +48,7 @@ class Parsing:
                     requests.exceptions.ReadTimeout,
                     requests.exceptions.ConnectionError,
                 ):
-                    print(f"requests.exceptions: {promt_url + en_word}")
+                    logger.warning("requests.exceptions: %s", promt_url + en_word)
                     time.sleep(error_timeout)
                     attempt_count += 1
             else:
@@ -227,7 +230,7 @@ class Parsing:
                     requests.exceptions.ReadTimeout,
                     requests.exceptions.ConnectionError,
                 ):
-                    print(f"requests.exceptions: {url}")
+                    logger.warning("requests.exceptions: %s", url)
                     time.sleep(error_timeout)
             else:
                 return False
@@ -266,11 +269,11 @@ class Parsing:
                     error_timeout=10,
                 )
                 if success:
-                    print(f"Аудиофайл сохранен: {mp3_path}")
+                    logger.info("Аудиофайл сохранен: %s", mp3_path)
                     return mp3_path
-                print(f"Не удалось скачать аудиофайл: {mp_3_url}")
+                logger.warning("Не удалось скачать аудиофайл: %s", mp_3_url)
                 return None
-            print(f"Аудиофайл уже существует: {mp3_path}")
+            logger.info("Аудиофайл уже существует: %s", mp3_path)
             return mp3_path
         return None
 

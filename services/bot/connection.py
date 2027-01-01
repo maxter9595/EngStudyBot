@@ -8,6 +8,7 @@ from telebot.storage import StateMemoryStorage
 from core.game import get_random_words, show_hint, show_target
 from core.word_validator import check_word_letters
 from infra.db.repository import DBRepository
+from infra.logging import set_correlation_id
 from services.bot.messages import (
     Command,
     States,
@@ -365,12 +366,22 @@ def reply_handler(bot: TeleBot) -> None:
             pass
 
 
+def _correlation_id_middleware(bot_instance, message) -> None:
+    """Устанавливает correlation id для каждого входящего сообщения."""
+    set_correlation_id(f"{message.from_user.id}:{message.message_id}")
+
+
 def connect_telebot(repository: DBRepository, token: str) -> None:
     """
     Подключается к Telegram-боту.
     """
 
     bot = TeleBot(token=token, state_storage=StateMemoryStorage())
+
+    bot.register_middleware_handler(
+        _correlation_id_middleware,
+        update_types=["message"],
+    )
 
     start_game_handler(bot=bot, repository=repository)
 

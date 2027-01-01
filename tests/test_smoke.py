@@ -19,6 +19,7 @@ IMPORTABLE_MODULES = [
     "core.game",
     "core.word_validator",
     "infra.storage",
+    "infra.logging",
     "infra.db.models",
     "infra.db.creation",
     "infra.db.repository",
@@ -104,3 +105,20 @@ def test_get_random_words_many():
     assert len(others) == 3
     assert target_word not in others
     assert len(set(others)) == 3
+
+
+def test_json_logging_and_correlation_id():
+    import json
+    import logging
+
+    from infra.logging import JsonFormatter, set_correlation_id
+
+    set_correlation_id("user:123")
+    record = logging.LogRecord(
+        "test", logging.INFO, "path", 1, "hello %s", ("world",), None
+    )
+    payload = json.loads(JsonFormatter().format(record))
+
+    assert payload["message"] == "hello world"
+    assert payload["correlation_id"] == "user:123"
+    assert payload["level"] == "INFO"

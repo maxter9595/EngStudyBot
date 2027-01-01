@@ -130,6 +130,18 @@ poetry run black --check .
 poetry run mypy app core services infra
 ```
 
+Pre-commit хуки (`ruff`, `black`, `mypy`) описаны в `.pre-commit-config.yaml`:
+
+```bash
+poetry run pre-commit install
+poetry run pre-commit run --all-files
+```
+
+## Логирование
+
+Логи пишутся в **JSON** в stdout с **correlation id** (`<user_id>:<message_id>`),
+позволяющим проследить цепочку обработки одного сообщения Telegram.
+
 ## Docker
 
 - **multi-stage** сборка (builder → runtime);
