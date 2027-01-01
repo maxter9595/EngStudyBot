@@ -9,6 +9,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
     services:
       postgres:
         image: postgres:13
@@ -33,13 +36,24 @@ jobs:
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python-version }}
           cache: "poetry"
 
       - name: Install dependencies
         run: poetry install --with dev
+
+      - name: Audit dependencies (pip-audit)
+        # Прямые зависимости обновлены; остаются CVE в транзитивных пакетах
+        # (filelock, soupsieve и др.), чьи патчи требуют Python 3.11+ — на
+        # Python 3.10 (в матрице) они не устранимы. Шаг не блокирует CI,
+        # но отчёт виден в логе.
+        continue-on-error: true
+        run: poetry run pip-audit
+
+      - name: Security scan (bandit)
+        run: poetry run bandit -c pyproject.toml -r app core services infra -q
 
       - name: Lint (ruff)
         run: poetry run ruff check .
@@ -67,7 +81,16 @@ jobs:
           HOST: localhost
           PORT: 5432
         run: |
-          poetry run pytest -v --cov=. --cov-report=term
+          poetry run pytest -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t engstudybot:ci .
 
   # deploy: disabled until SSH is configured.
   # Раскомментировать, когда SSH-доступ к серверу будет настроен.

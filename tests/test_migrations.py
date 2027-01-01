@@ -54,3 +54,17 @@ def test_upgrade_creates_tables_and_downgrade_drops(migrate_db):
     tables = set(inspect(engine).get_table_names())
     assert "pos" not in tables
     assert "words" not in tables
+
+
+def test_upgrade_creates_hot_query_indexes(migrate_db):
+    upgrade_head()
+
+    inspector = inspect(create_engine(migrate_db))
+    words_indexes = {ix["name"] for ix in inspector.get_indexes("words")}
+    users_words_indexes = {ix["name"] for ix in inspector.get_indexes("users_words")}
+
+    assert {"ix_words_en_word", "ix_words_id_pos"} <= words_indexes
+    assert {
+        "ix_users_words_user_id",
+        "ix_users_words_word_id",
+    } <= users_words_indexes
