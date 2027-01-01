@@ -32,13 +32,13 @@ class Words(Base):
 
     id = sq.Column(sq.Integer, primary_key=True, autoincrement=True)
 
-    en_word = sq.Column(sq.String(length=350), nullable=False)
+    en_word = sq.Column(sq.String(length=350), nullable=False, index=True)
 
     en_trans = sq.Column(sq.String(length=350))
 
     mp_3_url = sq.Column(sq.String(length=350))
 
-    id_pos = sq.Column(sq.Integer, sq.ForeignKey("pos.id"), nullable=False)
+    id_pos = sq.Column(sq.Integer, sq.ForeignKey("pos.id"), nullable=False, index=True)
 
     ru_word = sq.Column(sq.String(length=350), nullable=False)
 
@@ -75,13 +75,17 @@ class UsersWords(Base):
     id = sq.Column(sq.Integer, primary_key=True, autoincrement=True)
 
     user_id = sq.Column(
-        sq.Integer, sq.ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False
+        sq.Integer,
+        sq.ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
 
     word_id = sq.Column(
         sq.Integer,
         sq.ForeignKey("words.id"),
         nullable=False,
+        index=True,
     )
 
     is_added = sq.Column(sq.Boolean, nullable=False)
