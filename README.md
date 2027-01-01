@@ -88,8 +88,8 @@ cd EngStudyBot
 * Указание переменных окружения с учетом валидного Telegram-токена:
 
 ```bash
-# 7...O4 - Telegram-токен, заменяющий фразу "your_token"
-bash -c "cp .env_example .env && sed -i 's/your_token/7...O4/g' .env"
+# YOUR_TOKEN - Telegram-токен, заменяющий фразу "your_token"
+bash -c "cp .env_example .env && sed -i 's/your_token/YOUR_TOKEN/g' .env"
 ```
 
 <img src="./demo/3-local-setup/2.png" width="100%">
@@ -126,7 +126,7 @@ docker-compose run test
 
 ```
 Почта: admin@example.com
-Пароль: admin123
+Пароль: CHANGE_ME
 ```
 
 * `Register...` ➝ `Server...`. Данные соединения:
@@ -136,7 +136,7 @@ Host: db
 Port: 5432
 Maintenance database: EngStudyBot
 Username: postgres
-Password: postgres
+Password: your_db_password
 ```
 
 <img src="./demo/3-local-setup/5.gif" width="100%">
@@ -156,7 +156,7 @@ Password: postgres
 * Пример IP-адреса и информация о сервере для покупки:
 
 ```
-- IP-адрес: 91.197.99.158
+- IP-адрес: SERVER_IP
 - Предустановленный Docker: да 
 - Образ: Ubuntu
 - Тарифы и конфигурации: производительный
@@ -169,7 +169,7 @@ Password: postgres
 * Вход на сервер после его приобретения:
 
 ```bash
-ssh root@91.197.99.158
+ssh root@SERVER_IP
 ```
 
 <img src="./demo/4-server-deploy/1.gif" width="100%">
@@ -215,7 +215,7 @@ usermod -aG docker myappuser
 exit
 
 # Вход по паролю, заданному пользователю через adduser myappuser
-ssh myappuser@91.197.99.158
+ssh myappuser@SERVER_IP
 ```
 
 <img src="./demo/4-server-deploy/2.gif" width="100%">
@@ -234,8 +234,8 @@ cd EngStudyBot
 * Указание переменных окружения с учетом валидного Telegram-токена:
 
 ```bash
-# 7...O4 - Telegram-токен, заменяющий фразу "your_token"
-cp .env_example .env && sed -i "s/your_token/7...O4/g" .env
+# YOUR_TOKEN - Telegram-токен, заменяющий фразу "your_token"
+cp .env_example .env && sed -i "s/your_token/YOUR_TOKEN/g" .env
 ```
 
 <img src="./demo/4-server-deploy/3-2.png" width="100%">
@@ -261,13 +261,13 @@ docker compose run test
 
 ### 4.5. Настройка админской панели СУБД PostgreSQL
 
-* Админка PostgreSQL (через PGAdmin): [http://91.197.99.158:5050/](http://91.197.99.158:5050/)
+* Админка PostgreSQL (через PGAdmin): [http://SERVER_IP:5050/](http://SERVER_IP:5050/)
 
 * Данные администратора БД для входа в административную панель СУБД PostgreSQL:
 
 ```
 Почта: admin@example.com
-Пароль: admin123
+Пароль: CHANGE_ME
 ```
 
 * `Register...` ➝ `Server...`. Данные соединения к БД в СУБД PostgreSQL:
@@ -277,7 +277,7 @@ Host: db
 Port: 5432
 Maintenance database: EngStudyBot
 Username: postgres
-Password: postgres
+Password: your_db_password
 ```
 
 <img src="./demo/4-server-deploy/5.gif" width="100%">
@@ -295,7 +295,7 @@ Password: postgres
 * Генерация SSH-ключа на локальном ПК:
 
 ```bash
-ssh-keygen -t ed25519 -C "max.t95@bk.ru"
+ssh-keygen -t ed25519 -C "your-email@example.com"
 ```
 
 * Вывод SSH-ключа из локального ПК для копирования:
@@ -306,7 +306,7 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub
 
 ```bash
 # Копируем SSH-ключ
-ssh-ed25519 AAAA...g5 max.t95@bk.ru
+ssh-ed25519 AAAA...g5 your-email@example.com
 ```
 
 <img src="./demo/5-ci-cd/1.png" width="100%">
@@ -316,13 +316,13 @@ ssh-ed25519 AAAA...g5 max.t95@bk.ru
 * Вход на сервер:
 
 ```bash
-ssh myappuser@91.197.99.158
+ssh myappuser@SERVER_IP
 ```
 
 * Генерация SSH-ключа на сервере:
 
 ```bash
-ssh-keygen -t ed25519 -C "max.t95@bk.ru"
+ssh-keygen -t ed25519 -C "your-email@example.com"
 ```
 
 * Вывод SSH-ключа из сервера для просмотра:
@@ -333,7 +333,7 @@ ssh-keygen -y -f ~/.ssh/id_ed25519
 
 ```bash
 # SSH-ключ из сервера понадобится для удаленного подключения к GitHub
-ssh-ed25519 AAAA...hc max.t95@bk.ru
+ssh-ed25519 AAAA...hc your-email@example.com
 ```
 
 <img src="./demo/5-ci-cd/2.png" width="100%">
@@ -349,7 +349,7 @@ ssh-keygen -y -f ~/.ssh/id_ed25519 >> ~/.ssh/authorized_keys
 * Ввод SSH-ключа из локального ПК в список авторизированных ключей:
 
 ```bash
-echo "ssh-ed25519 AAAA...g5 max.t95@bk.ru" >> ~/.ssh/authorized_keys
+echo "ssh-ed25519 AAAA...g5 your-email@example.com" >> ~/.ssh/authorized_keys
 ```
 
 * Просмотр списка авторизированных ключей:
@@ -360,8 +360,8 @@ cat ~/.ssh/authorized_keys
 
 ```bash
 # В результате должно быть два SSH-ключа в списке авторизованных ключей
-ssh-ed25519 AAAA...hc max.t95@bk.ru
-ssh-ed25519 AAAA...g5 max.t95@bk.ru
+ssh-ed25519 AAAA...hc your-email@example.com
+ssh-ed25519 AAAA...g5 your-email@example.com
 ```
 
 <img src="./demo/5-ci-cd/3.png" width="100%">
@@ -390,7 +390,7 @@ myappuser ALL=(ALL) NOPASSWD: ALL
 
 ```bash
 exit
-ssh myappuser@91.197.99.158
+ssh myappuser@SERVER_IP
 # Если всё ок — войдём без пароля
 ```
 
@@ -406,7 +406,7 @@ cat ~/.ssh/id_ed25519.pub
 
 ```bash
 # Копируем все, что будет выведено
-ssh-ed25519 AAAA...hc max.t95@bk.ru
+ssh-ed25519 AAAA...hc your-email@example.com
 ```
 
 * Привязка публичного ключа к GitHub:
@@ -417,7 +417,7 @@ ssh-ed25519 AAAA...hc max.t95@bk.ru
   
      * Имя ключа: ```VM-server```
 
-     * В поле ```Key``` добавляем содержимое SSH-ключа. Пример - ```ssh-ed25519 AAAA...hc max.t95@bk.ru```
+     * В поле ```Key``` добавляем содержимое SSH-ключа. Пример - ```ssh-ed25519 AAAA...hc your-email@example.com```
 
   * После добавления параметров SSH-ключа нажимаем ```Add SSH key```
 
@@ -479,7 +479,7 @@ b3...=
 
 * Ввод secrets для автодеплоя GitHub-репозитория:
 
-  * SSH_HOST: ```91.197.99.158``` (или другой IP-адрес сервера)
+  * SSH_HOST: ```SERVER_IP``` (или другой IP-адрес сервера)
 
   * SSH_USER: ```myappuser```
 

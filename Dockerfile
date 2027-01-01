@@ -14,10 +14,4 @@ COPY . .
 
 RUN mkdir -p eng_audio_files_mp3 && chmod 755 eng_audio_files_mp3
 
-ENV HOST=db
-ENV PORT=5432
-ENV DB_NAME=EngStudyBot
-ENV DB_USER=postgres
-ENV DB_PASSWORD=postgres
-
 CMD ["python", "main.py"]

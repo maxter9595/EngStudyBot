@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-EngStudyBot}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
@@ -23,7 +23,7 @@ services:
     container_name: engstudybot_pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
     ports:
       - "${PGADMIN_PORT:-5050}:80"
     depends_on:
@@ -43,7 +43,7 @@ services:
       PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-EngStudyBot}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
       TG_TOKEN: ${TG_TOKEN}
     volumes:
       - .:/app
@@ -61,7 +61,7 @@ services:
       PORT: ${DB_PORT:-5432}
       TEST_DB_NAME: ${TEST_DB_NAME:-TestEngStudyBot}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
     command: ["python", "-m", "pytest", "tests/test.py", "-v"]
     volumes:
       - .:/app
