@@ -6,8 +6,8 @@
 [Promt](https://www.online-translator.com), а произношение (mp3) — из
 [Oxford Learner's Dictionaries](https://www.oxfordlearnersdictionaries.com).
 
-[![CI](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
+[![CI](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml)
 
 ## Стек
 
