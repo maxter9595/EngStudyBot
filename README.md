@@ -155,6 +155,23 @@ poetry run pre-commit run --all-files
 Если Celery/Redis недоступен — `send_message` в `connection.py` делает
 **синхронный fallback** на `bot.send_message`.
 
+## Observability (Prometheus + Grafana)
+
+Метрики (`infra/metrics.py`, `prometheus-client`) экспортируются на
+`/metrics` через отдельный HTTP-endpoint на порту **8001** (у
+pyTelegramBotAPI нет встроенного HTTP-сервера — используется
+`start_http_server` в daemon-потоке).
+
+Счётчики/гистограммы:
+
+- `bot_messages_total` — сообщения бота;
+- `celery_tasks_total` — задачи Celery (success/retry/failed);
+- `parsing_requests_total` + `parsing_request_duration_seconds` — запросы к Promt/Oxford.
+
+В compose — сервисы **Prometheus** (`:9090`) и **Grafana** (`:3000`, логин
+из `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD`). Дашборд `EngStudyBot`
+провижинится автоматически (`docker/grafana/`).
+
 ## Docker
 
 - **multi-stage** сборка (builder → runtime);

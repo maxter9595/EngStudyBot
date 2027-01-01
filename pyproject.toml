@@ -27,6 +27,7 @@ pyTelegramBotAPI = "==4.26.0"
 SQLAlchemy-Utils = "==0.41.2"
 celery = "^5.7.0"
 redis = "5.2.1"
+prometheus-client = "^0.27.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "==8.2.0"

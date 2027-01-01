@@ -9,6 +9,7 @@ from core.game import get_random_words, show_hint, show_target
 from core.word_validator import check_word_letters
 from infra.db.repository import DBRepository
 from infra.logging import get_correlation_id, set_correlation_id
+from infra.metrics import record_bot_message
 from services.bot.messages import (
     Command,
     States,
@@ -390,6 +391,7 @@ def reply_handler(bot: TeleBot) -> None:
 def _correlation_id_middleware(bot_instance, message) -> None:
     """Устанавливает correlation id для каждого входящего сообщения."""
     set_correlation_id(f"{message.from_user.id}:{message.message_id}")
+    record_bot_message("message")
 
 
 def connect_telebot(repository: DBRepository, token: str) -> None:

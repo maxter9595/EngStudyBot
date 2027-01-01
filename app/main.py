@@ -6,6 +6,7 @@ from app.config import load_config
 from infra.db.creation import DBCreation
 from infra.db.repository import DBRepository
 from infra.logging import get_logger, setup_logging
+from infra.metrics import start_metrics_server
 from services.bot.connection import connect_telebot
 
 logger = get_logger("app.main")
@@ -41,4 +42,5 @@ def main_function(
 if __name__ == "__main__":
     load_dotenv()
     setup_logging()
+    start_metrics_server()
     main_function(**load_config())
