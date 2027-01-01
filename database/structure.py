@@ -22,7 +22,8 @@ class Pos(Base):
 
     id = sq.Column(
         sq.Integer,
-        primary_key=True
+        primary_key=True,
+        autoincrement=True
     )
 
     pos_name = sq.Column(
@@ -55,7 +56,8 @@ class Words(Base):
 
     id = sq.Column(
         sq.Integer,
-        primary_key=True
+        primary_key=True,
+        autoincrement=True
     )
 
     en_word = sq.Column(
@@ -158,7 +160,8 @@ class UsersWords(Base):
 
     id = sq.Column(
         sq.Integer,
-        primary_key=True
+        primary_key=True,
+        autoincrement=True
     )
 
     user_id = sq.Column(

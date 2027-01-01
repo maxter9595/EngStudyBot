@@ -228,6 +228,18 @@ class Tests:
         actual_len = len(self.test_database.get_pos())
         assert actual_len >= expected_min_len
 
+    def test_autoincrement_ids(self) -> None:
+        """PK генерируются БД (автоинкремент), без ручного last.id + 1."""
+        self.test_repository.add_pos(pos_name='auto_pos_a')
+        self.test_repository.add_pos(pos_name='auto_pos_b')
+        ids = {
+            p['pos_name']: p['id']
+            for p in self.test_repository.get_pos()
+        }
+        assert ids['auto_pos_a'] > 0
+        assert ids['auto_pos_b'] > 0
+        assert ids['auto_pos_a'] != ids['auto_pos_b']
+
     @pytest.mark.parametrize(
         'word_dict,expected_bool',
         ([TEST_WORD_DICT, True],)

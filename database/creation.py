@@ -1,13 +1,13 @@
 import csv
+from contextlib import contextmanager
 
 import sqlalchemy as sq
-from psycopg2 import errors
-from sqlalchemy import create_engine, exc, Engine
+from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy_utils import database_exists, create_database
+from sqlalchemy_utils import create_database, database_exists
 
+from database.structure import Pos, Words, form_tables, get_table_list
 from filefinder import find_file
-from database.structure import get_table_list, form_tables, Pos, Words
 
 
 class DBCreation:
@@ -15,183 +15,117 @@ class DBCreation:
     def __init__(self, dbname: str, user: str, password: str,
                  host: str = 'localhost', port: str = '5432'):
 
-        """
-        Инициируемые параметры класса:
-        - dbname: название базы данных
-        - user: логин пользователя Postgres
-        - password: пароль пользователя Postgres
-        - host: хост (по умолчанию localhost)
-        - port: порт (по умолчанию 5432)
-        """
-
         self.dbname = dbname
         self.user = user
         self.password = password
         self.host = host
         self.port = port
+        self._engine = None
 
     def get_engine(self) -> Engine:
-
         """
-        Запускает движок по DNS-ссылке. Запуск движка
-        позволяет начать взаимодействие с БД через ORM.
+        Возвращает (кэшированный) движок SQLAlchemy.
 
-        Выводной параметр:
-        - движок sqlalchemy
+        DSN строится через URL.create — пароль корректно экранируется,
+        даже если содержит спецсимволы.
         """
+        if self._engine is None:
+            url = URL.create(
+                drivername='postgresql',
+                username=self.user,
+                password=self.password,
+                host=self.host,
+                port=int(self.port),
+                database=self.dbname,
+            )
+            self._engine = create_engine(url)
+        return self._engine
 
-        dns_link = f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.dbname}"
-        return create_engine(dns_link)
+    @contextmanager
+    def session_scope(self):
+        """
+        Контекстный менеджер сессии: автоматически commit/rollback/close.
+        """
+        session = sessionmaker(
+            bind=self.get_engine(),
+            expire_on_commit=False,
+        )()
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
 
     def exists_db(self) -> bool:
-
-        """
-        Проверяет существование БД.
-
-        Выводной параметр:
-        - bool: True - БД существует, False - БД отсутствует
-        """
-
-        engine = self.get_engine()
-        if not database_exists(engine.url):
-            return False
-        else:
-            return True
+        return database_exists(self.get_engine().url)
 
     def create_db(self) -> None:
-
-        """
-        Создает БД в случае ее отсутствия.
-        """
-
         engine = self.get_engine()
         if not self.exists_db():
             create_database(engine.url)
 
     def exists_tables(self) -> bool:
-
-        """
-        Проверяет существование всех заданных таблиц в БД.
-
-        Выводной параметр:
-        - bool: True - все таблицы существуют в БД,
-                False - не все таблицы существуют в БД
-        """
-
         engine = self.get_engine()
-        table_list = get_table_list()
-        for table_name in table_list:
+        for table_name in get_table_list():
             if not sq.inspect(engine).has_table(table_name):
                 return False
         return True
 
     def create_tables(self) -> None:
-
-        """
-        Создает таблицы в БД в случае их отсутствия.
-        """
-
         engine = self.get_engine()
         if not self.exists_tables():
             form_tables(engine)
 
     def prepare_pos(self) -> None:
-
-        """
-        Заполняет таблицу pos.
-        """
-
-        engine = self.get_engine()
-        session_class = sessionmaker(bind=engine)
-        session = session_class()
-
-        pos_count = session.query(Pos).count()
-
-        if pos_count == 0:
-            noun = Pos(id=1, pos_name='noun')
-            verb = Pos(id=2, pos_name='verb')
-            adjective = Pos(id=3, pos_name='adjective')
-            unidentified = Pos(id=4, pos_name='unidentified')
-
-            session.add_all([noun, verb, adjective,
-                             unidentified])
-            session.commit()
-
-        session.close()
+        """Заполняет таблицу pos (идемпотентно)."""
+        with self.session_scope() as session:
+            if session.query(Pos).count() == 0:
+                session.add_all([
+                    Pos(pos_name='noun'),
+                    Pos(pos_name='verb'),
+                    Pos(pos_name='adjective'),
+                    Pos(pos_name='unidentified'),
+                ])
 
     def get_pos(self) -> list[dict]:
-
-        """
-        Выводит данные, содержащиеся в таблице pos.
-
-        Выводной параметр:
-        - список словарей с данными по частям речи
-        """
-
-        engine = self.get_engine()
-        session_class = sessionmaker(bind=engine)
-        session = session_class()
-
-        existing_pos = session.query(Pos).all()
-
-        pos_list = []
-        if existing_pos:
-            for pos_item in existing_pos:
-                pos_list.append({
-                    'id': pos_item.id,
-                    'pos_name': pos_item.pos_name
-                })
-            return pos_list
+        with self.session_scope() as session:
+            return [
+                {'id': pos.id, 'pos_name': pos.pos_name}
+                for pos in session.query(Pos).all()
+            ]
 
     def prepare_words(self) -> None:
-
-        """
-        Заполняет таблицу words словами,
-        содержащимися в csv-файле database.csv.
-        """
+        """Заполняет таблицу words словами из database.csv (идемпотентно)."""
+        with self.session_scope() as session:
+            if session.query(Words).filter_by(is_added_by_users=False).count() > 0:
+                return
 
         csv_path = find_file(file_name='database.csv')
-
-        with (open(csv_path) as f):
-            csv_reader = csv.reader(f)
-            data = list(csv_reader)
+        with open(csv_path) as f:
+            data = list(csv.reader(f))
 
         self.prepare_pos()
-        pos_data = self.get_pos()
+        pos_by_name = {p['pos_name']: p['id'] for p in self.get_pos()}
 
-        object_list = []
+        rows = []
+        for word_dict in data[1:]:
+            pos_name = word_dict[1]
+            if pos_name not in pos_by_name:
+                continue
+            rows.append({
+                'en_word': word_dict[0],
+                'en_trans': word_dict[5],
+                'mp_3_url': word_dict[3],
+                'id_pos': pos_by_name[pos_name],
+                'ru_word': word_dict[4],
+                'en_example': word_dict[6],
+                'ru_example': word_dict[7],
+                'is_added_by_users': False,
+            })
 
-        if pos_data:
-            for idx, word_dict in enumerate(data[1:]):
-
-                id_pos = []
-                for pos_dict in pos_data:
-                    if pos_dict.get('pos_name') == word_dict[1]:
-                        id_pos.append(pos_dict.get('id'))
-
-                object_list.append(
-                    Words(
-                        id=idx + 1,
-                        en_word=word_dict[0],
-                        en_trans=word_dict[5],
-                        mp_3_url=word_dict[3],
-                        id_pos=id_pos.pop(),
-                        ru_word=word_dict[4],
-                        en_example=word_dict[6],
-                        ru_example=word_dict[7],
-                        is_added_by_users=False
-                    )
-                )
-
-            engine = self.get_engine()
-            session_class = sessionmaker(bind=engine)
-            session = session_class()
-
-            try:
-                session.bulk_save_objects(object_list)
-                session.commit()
-            except (exc.IntegrityError,
-                    errors.UniqueViolation):
-                pass
-
-            session.close()
+        if rows:
+            with self.session_scope() as session:
+                session.execute(sq.insert(Words), rows)
