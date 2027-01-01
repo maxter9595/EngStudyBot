@@ -43,8 +43,87 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD}
       TG_TOKEN: ${TG_TOKEN}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      METRICS_PORT: "8001"
+    ports:
+      - "${METRICS_PORT:-8001}:8001"
     volumes:
       - audio_files:/app/data/eng_audio_files_mp3
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: engstudybot_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    build: .
+    container_name: engstudybot_worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
+      TG_TOKEN: ${TG_TOKEN}
+    command:
+      ["celery", "-A", "infra.celery_app", "worker", "-l", "info", "-Q", "default,broadcast,dlq"]
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    container_name: engstudybot_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_NAME: ${DB_NAME:-EngStudyBot}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      HOST: ${DB_HOST:-db}
+      PORT: ${DB_PORT:-5432}
+    command: ["alembic", "upgrade", "head"]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: engstudybot_prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: engstudybot_grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
     restart: unless-stopped
 
   test:
@@ -67,3 +146,6 @@ volumes:
   postgres_data:
   audio_files:
   pgadmin_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:

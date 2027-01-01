@@ -9,8 +9,11 @@ from telebot import TeleBot, types
 from telebot.asyncio_handler_backends import State, StatesGroup
 
 from core.game import show_hint
+from infra.logging import get_logger
 from infra.storage import get_audio_dir
 from services.parsing.parser import Parsing
+
+logger = get_logger("services.bot.messages")
 
 
 class Command:
@@ -136,11 +139,11 @@ def get_mp3_audio(
                     title=f"{word}",
                     performer="Oxford Dictionary",
                 )
-                print(f"MP3 файл отправлен: {mp3_path}")
+                logger.info("MP3 файл отправлен: %s", mp3_path)
             else:
-                print(f"Аудиофайл не найден: {mp3_path}")
+                logger.warning("Аудиофайл не найден: %s", mp3_path)
         except Exception as e:
-            print(f"Ошибка при отправке аудиофайла: {e}")
+            logger.error("Ошибка при отправке аудиофайла: %s", e)
 
 
 def hello_text() -> str:

@@ -7,7 +7,11 @@ import requests
 from bs4 import BeautifulSoup
 from fake_headers import Headers
 
+from infra.logging import get_logger
+from infra.metrics import record_parsing_request
 from infra.storage import get_audio_dir
+
+logger = get_logger("services.parsing")
 
 
 class Parsing:
@@ -34,18 +38,21 @@ class Parsing:
         for _ in list(range(1, attempts + 1)):
             if attempts >= attempt_count:
                 try:
+                    start = time.time()
                     resp = requests.get(
                         url=promt_url + en_word,
                         timeout=10,
                         headers=self.get_headers(os_, browser),
                     )
+                    record_parsing_request("promt", "ok", time.time() - start)
                     return BeautifulSoup(markup=resp.content, features="lxml")
                 except (
                     requests.exceptions.ConnectTimeout,
                     requests.exceptions.ReadTimeout,
                     requests.exceptions.ConnectionError,
                 ):
-                    print(f"requests.exceptions: {promt_url + en_word}")
+                    record_parsing_request("promt", "error", 0.0)
+                    logger.warning("requests.exceptions: %s", promt_url + en_word)
                     time.sleep(error_timeout)
                     attempt_count += 1
             else:
@@ -177,9 +184,11 @@ class Parsing:
 
         for url in oxford_url_list:
             headers = self.get_headers(os_, browser)
+            start = time.time()
             resp = requests.get(url, headers=headers, timeout=10)
 
             if 200 <= int(resp.status_code) < 300:
+                record_parsing_request("oxford", "ok", time.time() - start)
                 soup = BeautifulSoup(markup=resp.content, features="lxml")
 
                 for item in soup.findAll(name="div", attrs={"class": "webtop"}):
@@ -196,6 +205,8 @@ class Parsing:
 
                     except AttributeError:
                         pass
+            else:
+                record_parsing_request("oxford", "error", time.time() - start)
 
         return {"mp_3_url": ""}
 
@@ -227,7 +238,7 @@ class Parsing:
                     requests.exceptions.ReadTimeout,
                     requests.exceptions.ConnectionError,
                 ):
-                    print(f"requests.exceptions: {url}")
+                    logger.warning("requests.exceptions: %s", url)
                     time.sleep(error_timeout)
             else:
                 return False
@@ -266,11 +277,11 @@ class Parsing:
                     error_timeout=10,
                 )
                 if success:
-                    print(f"Аудиофайл сохранен: {mp3_path}")
+                    logger.info("Аудиофайл сохранен: %s", mp3_path)
                     return mp3_path
-                print(f"Не удалось скачать аудиофайл: {mp_3_url}")
+                logger.warning("Не удалось скачать аудиофайл: %s", mp_3_url)
                 return None
-            print(f"Аудиофайл уже существует: {mp3_path}")
+            logger.info("Аудиофайл уже существует: %s", mp3_path)
             return mp3_path
         return None
 

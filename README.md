@@ -6,6 +6,9 @@
 [Promt](https://www.online-translator.com) и
 [Oxford Learner's Dictionaries](https://www.oxfordlearnersdictionaries.com).
 
+[![CI](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
+
 ## Стек
 
 | Слой | Технология | Версия |
@@ -129,6 +132,65 @@ poetry run ruff check .
 poetry run black --check .
 poetry run mypy app core services infra
 ```
+
+Pre-commit хуки (`ruff`, `black`, `mypy`) описаны в `.pre-commit-config.yaml`:
+
+```bash
+poetry run pre-commit install
+poetry run pre-commit run --all-files
+```
+
+## Логирование
+
+Логи пишутся в **JSON** в stdout с **correlation id** (`<user_id>:<message_id>`),
+позволяющим проследить цепочку обработки одного сообщения Telegram.
+
+## Celery / Redis (асинхронная отправка)
+
+Сообщения Telegram отправляются асинхронно через **Celery + Redis**
+(worker-сервис в compose). Задачи `services.bot.tasks`:
+
+- `send_message_task` — ретраи с экспоненциальным backoff
+  (`60 * 2**retries` сек) и DLQ при исчерпании попыток;
+- `broadcast_message_task` — рассылка батчами (rate limiting);
+- `dead_letter_task` — очередь неуспешных сообщений.
+
+Если Celery/Redis недоступен — `send_message` в `connection.py` делает
+**синхронный fallback** на `bot.send_message`.
+
+## Observability (Prometheus + Grafana)
+
+Метрики (`infra/metrics.py`, `prometheus-client`) экспортируются на
+`/metrics` через отдельный HTTP-endpoint на порту **8001** (у
+pyTelegramBotAPI нет встроенного HTTP-сервера — используется
+`start_http_server` в daemon-потоке).
+
+Счётчики/гистограммы:
+
+- `bot_messages_total` — сообщения бота;
+- `celery_tasks_total` — задачи Celery (success/retry/failed);
+- `parsing_requests_total` + `parsing_request_duration_seconds` — запросы к Promt/Oxford.
+
+В compose — сервисы **Prometheus** (`:9090`) и **Grafana** (`:3000`, логин
+из `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD`). Дашборд `EngStudyBot`
+провижинится автоматически (`docker/grafana/`).
+
+## Миграции (Alembic)
+
+Схема БД управляется **Alembic** (`migrations/`). Первая миграция —
+`initial schema` (таблицы `pos`, `words`, `users`, `users_words`).
+
+```bash
+poetry run alembic upgrade head      # применить миграции
+poetry run alembic revision --autogenerate -m "..."  # новая миграция
+poetry run alembic downgrade base    # откатить
+```
+
+- `sqlalchemy.url` не хардкодится — URL строится из переменных окружения
+  (`app.config.build_database_url`).
+- В prod схема накатывается через `alembic upgrade head` (в `app.main`,
+  сервис `migrate` в compose); `create_all` остался только для тестов.
+- Для существующей БД, созданной до Alembic, выполните `alembic stamp head`.
 
 ## Docker
 
