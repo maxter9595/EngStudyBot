@@ -2,8 +2,8 @@
 
 Бот-викторина: показывает перевод слова и предлагает выбрать правильное
 английское слово из четырёх вариантов. Пользователь может добавлять и удалять
-слова из личного словаря. Перевод и произношение подтягиваются из онлайн-словарей
-[Promt](https://www.online-translator.com) и
+слова из личного словаря. Перевод, транскрипция и примеры подтягиваются из
+[Promt](https://www.online-translator.com), а произношение (mp3) — из
 [Oxford Learner's Dictionaries](https://www.oxfordlearnersdictionaries.com).
 
 [![CI](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml)
@@ -22,7 +22,7 @@
 | Парсинг | BeautifulSoup4 + lxml | 4.12.3 / 5.1.0 |
 | Конфиг | python-dotenv | 1.0.1 |
 | Тесты | pytest + pytest-cov | 8.2.0 / 7.1.0 |
-| Линтеры | ruff / mypy / black | 0.17 / 2.5 / 26 |
+| Линтеры | ruff / mypy / black | 0.17 / 2.5 / 24.10 |
 
 ## Архитектура
 
@@ -64,17 +64,25 @@ EngStudyBot/
 │   ├── game.py
 │   └── word_validator.py
 ├── services/            # прикладной слой
-│   ├── bot/             #   обработчики Telegram
+│   ├── bot/             #   обработчики Telegram + задачи Celery
 │   ├── parsing/         #   парсинг словарей
 │   └── dictionary.py    #   поиск слова
 ├── infra/               # инфраструктура
-│   ├── db/              #   модели + репозиторий
+│   ├── db/              #   модели + репозиторий + миграции
+│   ├── logging.py       #   JSON-логирование
+│   ├── metrics.py       #   Prometheus-метрики
+│   ├── celery_app.py    #   Celery-приложение
 │   └── storage.py       #   пути к файлам данных
+├── migrations/          # миграции Alembic
+├── docker/              # prometheus.yml + grafana provisioning
 ├── data/                # словарь + mp3 (mp3 не в git)
 ├── tests/               # тесты
+├── alembic.ini
 ├── Dockerfile
 ├── docker-compose.yml
 ├── pyproject.toml
+├── poetry.lock
+├── .pre-commit-config.yaml
 └── .env_example
 ```
 
@@ -204,8 +212,8 @@ poetry run alembic downgrade base    # откатить
 
 GitHub Actions (`.github/workflows/ci.yml`):
 
-- **test** — прогон тестов на PostgreSQL;
-- **deploy** — автодеплой на сервер по SSH (нужны secrets `SSH_*` и `TG_TOKEN`).
+- **test** — прогон тестов на PostgreSQL (ruff/black/mypy, alembic, pytest);
+- **deploy** — отключён (закомментирован) до настройки SSH-доступа к серверу.
 
 ## Лимиты и ограничения
 
