@@ -125,33 +125,27 @@ class Tests:
     @pytest.mark.parametrize("pos_name,expected_bool", (["new pos", True],))
     def test_add_pos(self, pos_name: str, expected_bool: bool) -> None:
         self.test_repository.add_pos(pos_name=pos_name)
-        pos_data = self.test_repository.get_pos()
-        if pos_data:
-            last_pos_dict = pos_data.pop()
-            actual_bool = last_pos_dict.get("pos_name") == pos_name
-            assert actual_bool == expected_bool
+        pos_names = {p["pos_name"] for p in self.test_repository.get_pos()}
+        assert (pos_name in pos_names) == expected_bool
 
     @pytest.mark.parametrize(
         "pos_name,new_pos_name,expected_bool", (["new pos", "new pos!", True],)
     )
     def test_update_pos(self, pos_name: str, new_pos_name: str, expected_bool: bool):
+        self.test_repository.add_pos(pos_name=pos_name)
         self.test_repository.update_pos(
             existing_pos_name=pos_name, new_pos_name=new_pos_name
         )
-        pos_data = self.test_repository.get_pos()
-        if pos_data:
-            last_pos_dict = pos_data.pop()
-            actual_bool = last_pos_dict.get("pos_name") == new_pos_name
-            assert actual_bool == expected_bool
+        pos_names = {p["pos_name"] for p in self.test_repository.get_pos()}
+        actual_bool = new_pos_name in pos_names and pos_name not in pos_names
+        assert actual_bool == expected_bool
 
     @pytest.mark.parametrize("pos_name,expected_bool", (["new pos!", False],))
     def test_delete_pos(self, pos_name: str, expected_bool: bool) -> None:
+        self.test_repository.add_pos(pos_name=pos_name)
         self.test_repository.delete_pos(pos_name=pos_name)
-        pos_data = self.test_repository.get_pos()
-        if pos_data:
-            last_pos_dict = pos_data.pop()
-            actual_bool = last_pos_dict.get("pos_name") == pos_name
-            assert actual_bool == expected_bool
+        pos_names = {p["pos_name"] for p in self.test_repository.get_pos()}
+        assert (pos_name in pos_names) == expected_bool
 
     @pytest.mark.parametrize("expected_min_len", (1,))
     def test_get_pos(self, expected_min_len: int) -> None:

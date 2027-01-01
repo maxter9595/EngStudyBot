@@ -1,4 +1,8 @@
-"""Логика викторины: выбор слов и форматирование подсказок."""
+"""Логика викторины: выбор слов и форматирование подсказок.
+
+Примечание: `random` используется только для случайного выбора слов
+викторины (не для криптографии), поэтому bandit B311 помечен `# nosec`.
+"""
 
 import random
 from typing import Optional
@@ -19,7 +23,7 @@ def get_random_words(pos_database: list) -> Optional[tuple]:
         return None
 
     if total_words < 4:
-        target_idx = random.randint(0, total_words - 1)
+        target_idx = random.randint(0, total_words - 1)  # nosec B311
         target_dict = pos_database[target_idx]
         target_word = target_dict.get("en_word")
 
@@ -32,13 +36,13 @@ def get_random_words(pos_database: list) -> Optional[tuple]:
             other_words.append("")
 
     else:
-        target_idx = random.randint(0, total_words - 1)
+        target_idx = random.randint(0, total_words - 1)  # nosec B311
         target_dict = pos_database[target_idx]
         target_word = target_dict.get("en_word")
 
         other_words = []
         while len(other_words) < 3:
-            other_idx = random.randint(0, total_words - 1)
+            other_idx = random.randint(0, total_words - 1)  # nosec B311
             if other_idx != target_idx:
                 other_word = pos_database[other_idx].get("en_word")
                 if other_word != target_word and other_word not in other_words:

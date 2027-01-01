@@ -69,7 +69,7 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
             repository.prepare_user_word_pairs(user_id=user_id)
 
         user_database = repository.get_user_words(
-            user_id=user_id, pos_name=random.choice(POS_LIST)
+            user_id=user_id, pos_name=random.choice(POS_LIST)  # nosec B311
         )
 
         result = get_random_words(pos_database=user_database)

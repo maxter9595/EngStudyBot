@@ -14,6 +14,14 @@ from infra.storage import get_audio_dir
 logger = get_logger("services.parsing")
 
 
+def _find_text(tag, name: str, attrs: dict) -> str | None:
+    """Возвращает текст найденного тега (или None, если тег не найден)."""
+    found = tag.find(name, attrs=attrs)
+    if found is None:
+        return None
+    return found.text
+
+
 class Parsing:
 
     def get_headers(self, os_: str, browser: str) -> dict:
@@ -69,24 +77,17 @@ class Parsing:
                     в разрезе отдельных частей речи.
         """
         pos_dict = {}
-        for item in soup.findAll(name="div", attrs={"class": "cforms_result"}):
-            for item2 in item.findAll(name="div", attrs={"translation-item"}):
+        for item in soup.find_all(name="div", attrs={"class": "cforms_result"}):
+            for item2 in item.find_all(name="div", attrs={"class": "translation-item"}):
 
-                pos = item.find("span", attrs={"class": "ref_psp"}).text
-                word = item2.find("span", attrs={"class": "result_only sayWord"}).text
+                pos = _find_text(item, "span", {"class": "ref_psp"})
+                word = _find_text(item2, "span", {"class": "result_only sayWord"})
+                if pos is None or word is None:
+                    continue
 
-                try:
-                    en_example = item2.find("div", attrs={"class": "samSource"}).text
-                    ru_example = item2.find(
-                        "div", attrs={"class": "samTranslation"}
-                    ).text
-                except AttributeError:
-                    en_example, ru_example = None, None
-
-                try:
-                    trans = item.find("span", attrs={"class": "transcription"}).text
-                except AttributeError:
-                    trans = None
+                en_example = _find_text(item2, "div", {"class": "samSource"})
+                ru_example = _find_text(item2, "div", {"class": "samTranslation"})
+                trans = _find_text(item, "span", {"class": "transcription"})
 
                 if pos not in pos_dict:
                     pos_dict[pos] = [
@@ -191,7 +192,7 @@ class Parsing:
                 record_parsing_request("oxford", "ok", time.time() - start)
                 soup = BeautifulSoup(markup=resp.content, features="lxml")
 
-                for item in soup.findAll(name="div", attrs={"class": "webtop"}):
+                for item in soup.find_all(name="div", attrs={"class": "webtop"}):
                     try:
                         mp3_find = item.find(name="div", attrs={"class": "pron-uk"})
 
