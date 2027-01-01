@@ -142,6 +142,19 @@ poetry run pre-commit run --all-files
 Логи пишутся в **JSON** в stdout с **correlation id** (`<user_id>:<message_id>`),
 позволяющим проследить цепочку обработки одного сообщения Telegram.
 
+## Celery / Redis (асинхронная отправка)
+
+Сообщения Telegram отправляются асинхронно через **Celery + Redis**
+(worker-сервис в compose). Задачи `services.bot.tasks`:
+
+- `send_message_task` — ретраи с экспоненциальным backoff
+  (`60 * 2**retries` сек) и DLQ при исчерпании попыток;
+- `broadcast_message_task` — рассылка батчами (rate limiting);
+- `dead_letter_task` — очередь неуспешных сообщений.
+
+Если Celery/Redis недоступен — `send_message` в `connection.py` делает
+**синхронный fallback** на `bot.send_message`.
+
 ## Docker
 
 - **multi-stage** сборка (builder → runtime);

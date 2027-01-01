@@ -8,7 +8,7 @@ from telebot.storage import StateMemoryStorage
 from core.game import get_random_words, show_hint, show_target
 from core.word_validator import check_word_letters
 from infra.db.repository import DBRepository
-from infra.logging import set_correlation_id
+from infra.logging import get_correlation_id, set_correlation_id
 from services.bot.messages import (
     Command,
     States,
@@ -18,9 +18,26 @@ from services.bot.messages import (
     hello_text,
     setup_buttons,
 )
+from services.bot.tasks import send_message_task
 from services.dictionary import lookup_word
 
 POS_LIST = ["noun", "verb", "adjective"]
+
+
+def send_message(bot: TeleBot, chat_id, text: str) -> None:
+    """
+    Отправляет сообщение асинхронно через Celery.
+
+    Если Celery/Redis недоступен — синхронный fallback на bot.send_message.
+    """
+    try:
+        send_message_task.delay(
+            chat_id=chat_id,
+            text=text,
+            correlation_id=get_correlation_id(),
+        )
+    except Exception:
+        bot.send_message(chat_id=chat_id, text=text)
 
 
 def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
@@ -37,7 +54,7 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
         user_data = repository.get_users(user_id=user_id)
 
         if not user_data:
-            bot.send_message(user_id, hello_text())
+            send_message(bot, user_id, hello_text())
 
             user_dict = {
                 "user_id": user_id,
@@ -57,9 +74,10 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
         result = get_random_words(pos_database=user_database)
 
         if result is None:
-            bot.send_message(
-                chat_id=chat_id,
-                text="В вашей базе данных недостаточно слов для тренировки. Добавьте больше слов с помощью команды 'Добавить слово ➕'.",
+            send_message(
+                bot,
+                chat_id,
+                "В вашей базе данных недостаточно слов для тренировки. Добавьте больше слов с помощью команды 'Добавить слово ➕'.",
             )
             return
 
@@ -115,9 +133,10 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
             check_letters_bool = check_word_letters(word=user_en_word, eng_bool=True)
 
             if not check_letters_bool:
-                bot.send_message(
-                    chat_id=cid,
-                    text=show_hint(
+                send_message(
+                    bot,
+                    cid,
+                    show_hint(
                         *[
                             "Слово должно содержать только английские буквы.",
                             "",
@@ -133,27 +152,28 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                 new_user_database = repository.get_user_words(user_id=user_id)
 
                 if len(new_user_database) == len(user_database):
-                    bot.send_message(
-                        chat_id=cid,
-                        text="Введенное слово отсутсвует в базе данных пользователя",
+                    send_message(
+                        bot,
+                        cid,
+                        "Введенное слово отсутсвует в базе данных пользователя",
                     )
 
                 else:
-                    bot.send_message(
-                        chat_id=cid, text=f'Слово "{user_en_word}" удалено'
-                    )
+                    send_message(bot, cid, f'Слово "{user_en_word}" удалено')
 
                     unique_words = repository.get_unique_user_words(user_id=user_id)
 
-                    bot.send_message(
-                        chat_id=cid,
-                        text=f"Текущее количество английских слов - {len(unique_words)} шт.",
+                    send_message(
+                        bot,
+                        cid,
+                        f"Текущее количество английских слов - {len(unique_words)} шт.",
                     )
 
         else:
-            bot.send_message(
-                chat_id=cid,
-                text=show_hint(
+            send_message(
+                bot,
+                cid,
+                show_hint(
                     *[
                         "Я принимаю только слова.",
                         f"Команда {user_en_word} в расчет не берется.",
@@ -194,9 +214,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                     existing_words = repository.get_unique_user_words(user_id=user_id)
 
                     if user_en_word in existing_words:
-                        bot.send_message(
-                            chat_id=cid, text="Английское слово уже существует"
-                        )
+                        send_message(bot, cid, "Английское слово уже существует")
 
                     else:
                         new_word_info = lookup_word(
@@ -234,15 +252,17 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                                     user_id=user_id
                                 )
 
-                                bot.send_message(
-                                    chat_id=cid,
-                                    text=f"Текущее количество английских слов - {len(unique_words)} шт.",
+                                send_message(
+                                    bot,
+                                    cid,
+                                    f"Текущее количество английских слов - {len(unique_words)} шт.",
                                 )
 
                 else:
-                    bot.send_message(
-                        chat_id=cid,
-                        text=show_hint(
+                    send_message(
+                        bot,
+                        cid,
+                        show_hint(
                             *[
                                 "Слово должно содержать только английские буквы.",
                                 "",
@@ -253,15 +273,15 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                     )
 
             else:
-                bot.send_message(
-                    chat_id=cid,
-                    text="Английское слово уже существует в пользовательской БД",
+                send_message(
+                    bot, cid, "Английское слово уже существует в пользовательской БД"
                 )
 
         else:
-            bot.send_message(
-                chat_id=cid,
-                text=show_hint(
+            send_message(
+                bot,
+                cid,
+                show_hint(
                     *[
                         "Я принимаю только слова.",
                         f"Команда {user_en_word} в расчет не берется.",
@@ -295,9 +315,10 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 
             unique_words = repository.get_unique_user_words(user_id=user_id)
 
-            bot.send_message(
-                chat_id=cid,
-                text=f"Текущее количество английских слов - {len(unique_words)} шт.",
+            send_message(
+                bot,
+                cid,
+                f"Текущее количество английских слов - {len(unique_words)} шт.",
             )
 
         else:

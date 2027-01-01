@@ -41,6 +41,11 @@ def set_correlation_id(cid: str) -> None:
     _correlation_id.set(cid)
 
 
+def get_correlation_id() -> str:
+    """Возвращает correlation id текущего контекста (default '-')."""
+    return _correlation_id.get()
+
+
 def get_logger(name: str) -> logging.Logger:
     """Возвращает логгер с заданным именем."""
     return logging.getLogger(name)

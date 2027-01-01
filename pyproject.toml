@@ -25,6 +25,8 @@ python-dotenv = "==1.0.1"
 beautifulsoup4 = "==4.12.3"
 pyTelegramBotAPI = "==4.26.0"
 SQLAlchemy-Utils = "==0.41.2"
+celery = "^5.7.0"
+redis = "5.2.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "==8.2.0"

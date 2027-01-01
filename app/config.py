@@ -4,6 +4,8 @@ import os
 
 REQUIRED_ENV_VARS = ("DB_NAME", "DB_USER", "DB_PASSWORD", "TG_TOKEN")
 
+DEFAULT_REDIS_URL = "redis://redis:6379/0"
+
 
 def load_config() -> dict:
     """
@@ -30,3 +32,21 @@ def load_config() -> dict:
         "port": os.getenv(key="PORT", default="5432"),
         "token": os.getenv(key="TG_TOKEN"),
     }
+
+
+def get_tg_token() -> str:
+    """Возвращает Telegram-токен (для задач Celery)."""
+    return os.getenv("TG_TOKEN", "")
+
+
+def get_redis_url() -> str:
+    """Возвращает URL Redis (для broker/backend Celery)."""
+    return os.getenv("REDIS_URL", DEFAULT_REDIS_URL)
+
+
+def get_celery_broker_url() -> str:
+    return os.getenv("CELERY_BROKER_URL", get_redis_url())
+
+
+def get_celery_result_backend() -> str:
+    return os.getenv("CELERY_RESULT_BACKEND", get_redis_url())

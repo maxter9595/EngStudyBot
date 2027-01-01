@@ -43,8 +43,40 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD}
       TG_TOKEN: ${TG_TOKEN}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     volumes:
       - audio_files:/app/data/eng_audio_files_mp3
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: engstudybot_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    build: .
+    container_name: engstudybot_worker
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
+      TG_TOKEN: ${TG_TOKEN}
+    command:
+      ["celery", "-A", "infra.celery_app", "worker", "-l", "info", "-Q", "default,broadcast,dlq"]
     restart: unless-stopped
 
   test:
@@ -67,3 +99,4 @@ volumes:
   postgres_data:
   audio_files:
   pgadmin_data:
+  redis_data:
