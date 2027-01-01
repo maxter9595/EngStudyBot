@@ -7,7 +7,7 @@
 [Oxford Learner's Dictionaries](https://www.oxfordlearnersdictionaries.com).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
-[![CI](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/EngStudyBot/actions/workflows/ci.yml)
+[![CI](https://github.com/maxter9595/eng-study-bot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxter9595/eng-study-bot/actions/workflows/ci.yml)
 
 ## Стек
 
@@ -84,7 +84,7 @@ sequenceDiagram
 ## Структура проекта
 
 ```
-EngStudyBot/
+eng-study-bot/
 ├── app/                 # точка входа + конфиг
 │   ├── main.py
 │   └── config.py
