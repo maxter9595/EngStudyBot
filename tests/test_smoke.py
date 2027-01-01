@@ -9,19 +9,23 @@ import importlib
 
 import pytest
 
-from tgbot.functionality import Functionality
+from core.game import get_random_words
 
 # Модули, которые должны импортироваться без побочных эффектов
 # (подключения к БД или сети на этапе импорта быть не должно).
 IMPORTABLE_MODULES = [
-    'main',
-    'filefinder',
-    'database.structure',
-    'database.creation',
-    'database.repository',
-    'tgbot.connection',
-    'tgbot.functionality',
-    'tgbot.parsing',
+    'app.main',
+    'app.config',
+    'core.game',
+    'core.word_validator',
+    'infra.storage',
+    'infra.db.models',
+    'infra.db.creation',
+    'infra.db.repository',
+    'services.bot.connection',
+    'services.bot.messages',
+    'services.parsing.parser',
+    'services.dictionary',
 ]
 
 
@@ -38,7 +42,7 @@ def test_load_config_success(monkeypatch):
     monkeypatch.delenv('HOST', raising=False)
     monkeypatch.delenv('PORT', raising=False)
 
-    from main import load_config
+    from app.config import load_config
 
     cfg = load_config()
     assert cfg['dbname'] == 'engstudybot'
@@ -53,7 +57,7 @@ def test_load_config_missing_required(monkeypatch):
     for name in ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'TG_TOKEN'):
         monkeypatch.delenv(name, raising=False)
 
-    from main import load_config
+    from app.config import load_config
 
     with pytest.raises(ValueError):
         load_config()
@@ -73,11 +77,11 @@ def _word_db(count: int) -> list:
 
 
 def test_get_random_words_empty():
-    assert Functionality().get_random_words([]) is None
+    assert get_random_words([]) is None
 
 
 def test_get_random_words_single():
-    result = Functionality().get_random_words(_word_db(1))
+    result = get_random_words(_word_db(1))
     assert result is not None
     assert len(result) == 6
     target_word, translate, others, transcription, en_example, ru_example = result
@@ -86,7 +90,7 @@ def test_get_random_words_single():
 
 
 def test_get_random_words_three():
-    result = Functionality().get_random_words(_word_db(3))
+    result = get_random_words(_word_db(3))
     assert result is not None
     target_word, _, others, *_ = result
     assert len(others) == 3
@@ -94,7 +98,7 @@ def test_get_random_words_three():
 
 
 def test_get_random_words_many():
-    result = Functionality().get_random_words(_word_db(5))
+    result = get_random_words(_word_db(5))
     assert result is not None
     target_word, _, others, *_ = result
     assert len(others) == 3

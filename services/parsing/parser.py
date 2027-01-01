@@ -7,45 +7,23 @@ import requests
 from bs4 import BeautifulSoup
 from fake_headers import Headers
 
-from filefinder import find_folder
+from infra.storage import get_audio_dir
 
 
 class Parsing:
 
     def get_headers(self, os_: str, browser: str) -> dict:
-
         """
         Выводит фейковые заголовки пакета fake_headers.
-
-        Вводные параметры:
-        - os_: сокращенное название операционной системы
-        - browser: название браузера
-
-        Выводной параметр:
-        - словарь-заголовок для работы с HTTP запросами
         """
-
         return Headers(os=os_, browser=browser).generate()
 
     def get_promt_soup(self, promt_url: str, en_word: str,
                        os_: str, browser: str, attempts: int,
                        error_timeout: int) -> Optional[BeautifulSoup]:
-
         """
-        Выводит экземпляр класса BeautifulSoup.
-
-        Вводные параметры:
-        - promt_url: ссылка на сайт онлайн-словаря Promt
-        - en_word: английское слово, которое хотим перевести в Promt
-        - os_: сокращенное название операционной системы
-        - browser: название браузера
-        - attempts: кол-во попыток реализации get-запроса по URL-ссылке
-        - error_timeout: кол-во секунд ожидания в случае неудачной попытки
-
-        Выводной параметр:
-        - soup: экземпляр класса BeautifulSoup (в случае удачного GET-запроса)
+        Выводит экземпляр класса BeautifulSoup (при удачном GET-запросе).
         """
-
         attempt_count = 0
         for _ in list(range(1, attempts + 1)):
             if attempts >= attempt_count:
@@ -69,18 +47,13 @@ class Parsing:
                 return None
 
     def parse_promt(self, soup: BeautifulSoup) -> dict:
-
         """
         Парсит сайт онлайн-словаря Promt.
 
-        Вводный параметр:
-        - soup: экземпляр класса BeautifulSoup
-
         Выводной параметр:
-        - pos_dict: словарь с информацией о переведенном
-                    слове в разрезе отдельных частей речи
+        - pos_dict: словарь с информацией о переведённом слове
+                    в разрезе отдельных частей речи.
         """
-
         pos_dict = {}
         for item in soup.findAll(name="div", attrs={"class": "cforms_result"}):
             for item2 in item.findAll(name="div", attrs={'translation-item'}):
@@ -125,23 +98,9 @@ class Parsing:
                            os_: str, browser: str,
                            attempts: int = 3,
                            error_timeout: int = 5) -> list[dict]:
-
         """
         Выводит перевод английского слова в разрезе отдельных частей речи.
-
-        Вводные параметры:
-        - en_word: английское слово, которое хотим перевести в Promt
-        - pos_list: список учитываемых частей речи
-        - os_: сокращенное название операционной системы
-        - browser: название браузера
-        - attempts: кол-во попыток реализации get-запроса по URL-ссылке
-        - error_timeout: кол-во секунд ожидания в случае неудачной попытки
-
-        Выводной параметр:
-        - список словарей с информацией о переведенном слове в разрезе
-        отдельных частей речи (в случае удачной реализации GET-запроса)
         """
-
         soup = self.get_promt_soup(
             promt_url='https://www.online-translator.com/translation/english-russian/',
             en_word=en_word,
@@ -176,33 +135,20 @@ class Parsing:
 
         if word_data:
             return word_data
-        else:
-            return [{
-                'en_word': en_word,
-                'en_trans': '',
-                'ru_word': None,
-                'pos_name': 'unidentified',
-                'en_example': 'No example',
-                'ru_example': 'Пример отсутствует',
-            }]
+        return [{
+            'en_word': en_word,
+            'en_trans': '',
+            'ru_word': None,
+            'pos_name': 'unidentified',
+            'en_example': 'No example',
+            'ru_example': 'Пример отсутствует',
+        }]
 
     def receive_oxford_data(self, en_word: str, os_: str,
                             browser: str) -> dict:
-
         """
-        Выводит ссылку на MP3-файл с произношением
-        английского слова. Ссылка парсится из онлайн-словаря Oxford.
-
-        Вводные параметры:
-        - en_word: английское слово, которое хотим найти
-                   в онлайн-словаре Oxford
-        - os_: сокращенное название операционной системы
-        - browser: название браузера
-
-        Выводной параметр:
-        - словарь, содержащий ссылку на MP3-файл
+        Выводит ссылку на MP3-файл с произношением английского слова.
         """
-
         oxford_url = f'https://www.oxfordlearnersdictionaries.com/definition/english/{en_word}'
 
         oxford_url_list = [
@@ -249,23 +195,9 @@ class Parsing:
                   os_: str, browser: str,
                   attempts: int,
                   error_timeout: int) -> bool:
-
         """
-        Читает MP3-файл по URL-ссылке и
-        записывает его по заданному пути.
-
-        Вводные параметры:
-        - url: URL-ссылка на MP3-файл
-        - file_path: путь, по которому хотим записать файл
-        - os_: сокращенное название операционной системы
-        - browser: название браузера
-        - attempts: кол-во попыток реализации get-запроса по URL-ссылке
-        - error_timeout: кол-во секунд ожидания в случае неудачной попытки
-
-        Выводной параметр:
-        - bool: True - MP3-файл записан, False - наоборот
+        Читает MP3-файл по URL-ссылке и записывает его по заданному пути.
         """
-
         attempt_count = 0
         for _ in list(range(1, attempts + 1)):
             if attempts >= attempt_count:
@@ -288,29 +220,22 @@ class Parsing:
                 return False
 
     def write_user_mp3(self, en_word: str, mp_3_url: str,
-                    transcription: str, os_: str,
-                    browser: str) -> str:
-
+                       transcription: str, os_: str,
+                       browser: str) -> str:
         """
-        1. Задает название MP3-файла с учетом наличия
-        транскрипции у заданного английского слова.
-        2. Создает путь, по которому будет записан MP3-файл
-        3. Реализовывает запись файла через метод write_mp3
-            (если он не существует внутри папки eng_audio_files_mp3)
-
-        Возвращает путь к файлу
+        Записывает MP3-файл в папку eng_audio_files_mp3 (если его ещё нет).
+        Возвращает путь к файлу.
         """
-
         if mp_3_url:
             if transcription:
                 mp3_name = f"{en_word} {transcription}.mp3"
             else:
                 mp3_name = f"{en_word}.mp3"
-            
+
             mp3_name = re.sub(r'[<>:"/\\|?*]', '', mp3_name)
-            
+
             mp3_path = os.path.join(
-                find_folder('eng_audio_files_mp3'),
+                get_audio_dir(),
                 mp3_name
             )
 
@@ -326,21 +251,17 @@ class Parsing:
                 if success:
                     print(f'Аудиофайл сохранен: {mp3_path}')
                     return mp3_path
-                else:
-                    print(f'Не удалось скачать аудиофайл: {mp_3_url}')
-                    return None
-            else:
-                print(f'Аудиофайл уже существует: {mp3_path}')
-                return mp3_path
+                print(f'Не удалось скачать аудиофайл: {mp_3_url}')
+                return None
+            print(f'Аудиофайл уже существует: {mp3_path}')
+            return mp3_path
         return None
 
     def get_word_info(self, en_word: str, pos_list: list,
-                    os_: str, browser: str) -> list[dict]:
-
+                      os_: str, browser: str) -> list[dict]:
         """
         Выводит обобщающую информацию об английском слове.
         """
-
         promt_data = self.receive_promt_data(
             en_word=en_word,
             pos_list=pos_list,

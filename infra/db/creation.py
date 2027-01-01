@@ -6,8 +6,8 @@ from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy_utils import create_database, database_exists
 
-from database.structure import Pos, Words, form_tables, get_table_list
-from filefinder import find_file
+from infra.db.models import Pos, Words, form_tables, get_table_list
+from infra.storage import get_database_csv_path
 
 
 class DBCreation:
@@ -43,9 +43,7 @@ class DBCreation:
 
     @contextmanager
     def session_scope(self):
-        """
-        Контекстный менеджер сессии: автоматически commit/rollback/close.
-        """
+        """Контекстный менеджер сессии: автоматически commit/rollback/close."""
         session = sessionmaker(
             bind=self.get_engine(),
             expire_on_commit=False,
@@ -103,7 +101,7 @@ class DBCreation:
             if session.query(Words).filter_by(is_added_by_users=False).count() > 0:
                 return
 
-        csv_path = find_file(file_name='database.csv')
+        csv_path = get_database_csv_path()
         with open(csv_path) as f:
             data = list(csv.reader(f))
 

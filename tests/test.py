@@ -7,11 +7,12 @@ import sqlalchemy as sq
 from dotenv import load_dotenv
 from sqlalchemy import Engine
 
-from database.creation import DBCreation
-from database.repository import DBRepository
-from database.structure import get_table_list
-from tgbot.functionality import Functionality
-from tgbot.parsing import Parsing
+from core.game import get_random_words
+from core.word_validator import check_word_letters
+from infra.db.creation import DBCreation
+from infra.db.models import get_table_list
+from infra.db.repository import DBRepository
+from services.parsing.parser import Parsing
 
 load_dotenv()
 
@@ -96,13 +97,11 @@ class Tests:
             port=PORT
         )
         self.test_parsing = Parsing()
-        self.test_functionality = Functionality()
 
     def teardown_method(self) -> None:
         del self.test_database
         del self.test_repository
         del self.test_parsing
-        del self.test_functionality
 
     @pytest.mark.parametrize(
         'expected_bool',
@@ -618,7 +617,7 @@ class Tests:
     def test_check_word_letters(self, word: str,
                                 eng_bool: bool,
                                 expected_bool: bool) -> None:
-        actual_bool = self.test_functionality.check_word_letters(
+        actual_bool = check_word_letters(
             word=word,
             eng_bool=eng_bool
         )
@@ -660,7 +659,7 @@ class Tests:
         
         # Тест 1: Нет слов в базе
         empty_database = []
-        result = self.test_functionality.get_random_words(empty_database)
+        result = get_random_words(empty_database)
         assert result is None, "Для пустой базы должен возвращаться None"
         
         # Тест 2: 1 слово в базе
@@ -671,7 +670,7 @@ class Tests:
             'en_example': 'This is a test',
             'ru_example': 'Это тест'
         }]
-        result = self.test_functionality.get_random_words(single_word_db)
+        result = get_random_words(single_word_db)
         assert result is not None, "Для одного слова должен возвращаться кортеж"
         assert len(result) == 6, "Кортеж должен содержать 6 элементов"
         
@@ -681,7 +680,7 @@ class Tests:
             {'en_word': 'word2', 'ru_word': 'слово2', 'en_trans': '', 'en_example': '', 'ru_example': ''},
             {'en_word': 'word3', 'ru_word': 'слово3', 'en_trans': '', 'en_example': '', 'ru_example': ''}
         ]
-        result = self.test_functionality.get_random_words(three_words_db)
+        result = get_random_words(three_words_db)
         assert result is not None, "Для трех слов должен возвращаться кортеж"
         
         target_word, translate, others, transcription, en_example, ru_example = result
@@ -710,7 +709,7 @@ class Tests:
             })
         
         # Тестируем get_random_words
-        result = self.test_functionality.get_random_words(mock_database)
+        result = get_random_words(mock_database)
         
         if word_count == 0:
             assert result is None, "Для пустой базы должен возвращаться None"

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 
-from database.structure import Pos, Users, UsersWords, Words
+from infra.db.models import Pos, Users, UsersWords, Words
 
 
 class DBRepository:
@@ -40,9 +40,7 @@ class DBRepository:
 
     @contextmanager
     def session_scope(self):
-        """
-        Контекстный менеджер сессии: автоматически commit/rollback/close.
-        """
+        """Контекстный менеджер сессии: автоматически commit/rollback/close."""
         session = sessionmaker(
             bind=self.get_engine(),
             expire_on_commit=False,

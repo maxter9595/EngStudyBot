@@ -1,27 +1,32 @@
+"""Подключение к Telegram-боту и обработчики сообщений."""
+
 import random
 
 from telebot import TeleBot, custom_filters, types
 from telebot.storage import StateMemoryStorage
 
-from database.repository import DBRepository
-from tgbot.functionality import Command, Functionality, States
-from tgbot.parsing import Parsing
+from core.game import get_random_words, show_hint, show_target
+from core.word_validator import check_word_letters
+from infra.db.repository import DBRepository
+from services.bot.messages import (
+    Command,
+    States,
+    get_cmd_names,
+    get_example,
+    get_mp3_audio,
+    hello_text,
+    setup_buttons,
+)
+from services.dictionary import lookup_word
 
-parsing = Parsing()
-functionality = Functionality()
 POS_LIST = ['noun', 'verb', 'adjective']
 
 
 def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
 
     """
-    Позволяет начать работу с чат-ботом и перейти к
-    следующему выбору одного из четырех вариантов ответа.
-
-    - bot: объект класса TeleBot, позволяющий выполнять
-           функционал чат-бота Telegram (написание сообщения и др.).
-    - repository: экземпляр класса DBRepository. Необходим для
-                  подключения к БД пользователя чат-бота Telegram.
+    Начинает работу с ботом и переходит к выбору одного
+    из четырёх вариантов ответа.
     """
 
     @bot.message_handler(commands=['cards', 'start'])
@@ -36,7 +41,7 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
         if not user_data:
             bot.send_message(
                 user_id,
-                functionality.hello_text()
+                hello_text()
             )
 
             user_dict = {
@@ -59,7 +64,7 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
             pos_name=random.choice(POS_LIST)
         )
 
-        result = functionality.get_random_words(
+        result = get_random_words(
             pos_database=user_database
         )
 
@@ -71,16 +76,16 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
             return
 
         (
-            target_word, 
-            translate, 
-            others, 
+            target_word,
+            translate,
+            others,
             transcription,
-            en_example, 
+            en_example,
             ru_example
         ) = result
 
         global buttons
-        buttons, markup = functionality.setup_buttons(
+        buttons, markup = setup_buttons(
             target_word=target_word,
             others=others
         )
@@ -113,12 +118,7 @@ def start_game_handler(bot: TeleBot, repository: DBRepository) -> None:
 def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 
     """
-    Позволяет удалить имеющееся английское слово, введенное пользователем.
-
-    - bot: объект класса TeleBot, позволяющий выполнять
-           функционал чат-бота Telegram (написание сообщения и др.).
-    - repository: экземпляр класса DBRepository. Необходим для
-                  подключения к БД пользователя чат-бота Telegram.
+    Удаляет английское слово, введённое пользователем.
     """
 
     @bot.message_handler(func=lambda message: message.text == Command.DELETE_WORD)
@@ -141,8 +141,8 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
         user_en_word = message.text.lower()
         user_database = repository.get_user_words(user_id=user_id)
 
-        if user_en_word not in functionality.get_cmd_names():
-            check_letters_bool = functionality.check_word_letters(
+        if user_en_word not in get_cmd_names():
+            check_letters_bool = check_word_letters(
                 word=user_en_word,
                 eng_bool=True
             )
@@ -150,7 +150,7 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
             if not check_letters_bool:
                 bot.send_message(
                     chat_id=cid,
-                    text=functionality.show_hint(*[
+                    text=show_hint(*[
                         'Слово должно содержать только английские буквы.',
                         '',
                         'Пожалуйста, повторите попытку нажатием на кнопку',
@@ -191,7 +191,7 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
         else:
             bot.send_message(
                 chat_id=cid,
-                text=functionality.show_hint(*[
+                text=show_hint(*[
                     'Я принимаю только слова.',
                     f'Команда {user_en_word} в расчет не берется.'])
             )
@@ -200,12 +200,7 @@ def delete_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 
     """
-    Позволяет добавить новое английское слово, введенное пользователем.
-
-    - bot: объект класса TeleBot, позволяющий выполнять
-           функционал чат-бота Telegram (написание сообщения и др.).
-    - repository: экземпляр класса DBRepository. Необходим для
-                  подключения к БД пользователя чат-бота Telegram.
+    Добавляет новое английское слово, введённое пользователем.
     """
 
     @bot.message_handler(func=lambda message: message.text == Command.ADD_WORD)
@@ -227,9 +222,9 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
         user_id = message.from_user.id
         user_en_word = message.text.lower()
 
-        if user_en_word not in functionality.get_cmd_names():
+        if user_en_word not in get_cmd_names():
             if '❌' not in user_en_word:
-                check_letters_bool = functionality.check_word_letters(
+                check_letters_bool = check_word_letters(
                     word=user_en_word,
                     eng_bool=True
                 )
@@ -250,11 +245,9 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                         )
 
                     else:
-                        new_word_info = parsing.get_word_info(
+                        new_word_info = lookup_word(
                             en_word=user_en_word,
-                            pos_list=POS_LIST,
-                            os_='win',
-                            browser='chrome'
+                            pos_list=POS_LIST
                         )
 
                         if new_word_info[0].get('ru_word') is None:
@@ -300,7 +293,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
                 else:
                     bot.send_message(
                         chat_id=cid,
-                        text=functionality.show_hint(*[
+                        text=show_hint(*[
                             'Слово должно содержать только английские буквы.',
                             '',
                             'Пожалуйста, повторите попытку нажатием на кнопку',
@@ -316,7 +309,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
         else:
             bot.send_message(
                 chat_id=cid,
-                text=functionality.show_hint(*[
+                text=show_hint(*[
                     'Я принимаю только слова.',
                     f'Команда {user_en_word} в расчет не берется.'])
             )
@@ -342,7 +335,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
             'ru_example': ''
         }
 
-        check_letters_bool = functionality.check_word_letters(
+        check_letters_bool = check_word_letters(
             word=user_ru_word,
             eng_bool=False
         )
@@ -374,7 +367,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 
             bot.send_message(
                 chat_id=cid,
-                text=functionality.show_hint(*[
+                text=show_hint(*[
                     'В этом случае я принимаю только русские буквы.',
                     '',
                     'Пожалуйста, повторите попытку нажатием на кнопку',
@@ -385,10 +378,7 @@ def add_word_handler(bot: TeleBot, repository: DBRepository) -> None:
 def reply_handler(bot: TeleBot) -> None:
 
     """
-    Формирует отклик на выбор английского слова пользователем чат-бота Telegram.
-
-    - bot: объект класса TeleBot, позволяющий выполнять
-           функционал чат-бота Telegram (написание сообщения и др.).
+    Формирует отклик на выбор английского слова пользователем.
     """
 
     @bot.message_handler(func=lambda message: True, content_types=['text'])
@@ -403,8 +393,8 @@ def reply_handler(bot: TeleBot) -> None:
                 target_word = data['target_word']
 
                 if text == target_word:
-                    hint = functionality.show_target(data)
-                    hint = functionality.show_hint(*["Отлично! ❤", hint])
+                    hint = show_target(data)
+                    hint = show_hint(*["Отлично! ❤", hint])
 
                 else:
                     for btn in buttons[:4]:
@@ -412,7 +402,7 @@ def reply_handler(bot: TeleBot) -> None:
                             if '❌' not in btn.text:
                                 btn.text = text + '❌'
 
-                            hint = functionality.show_hint(*[
+                            hint = show_hint(*[
                                 "Допущена ошибка!",
                                 f"Попробуй ещё раз вспомнить слово 🇷🇺{data['translate_word']}"
                             ])
@@ -426,14 +416,14 @@ def reply_handler(bot: TeleBot) -> None:
                 reply_markup=markup
             )
 
-            functionality.get_mp3_audio(
+            get_mp3_audio(
                 bot=bot,
                 data=data,
                 hint=hint,
                 message=msg
             )
 
-            functionality.get_example(
+            get_example(
                 bot=bot,
                 message=message,
                 markup=markup,
@@ -448,11 +438,7 @@ def reply_handler(bot: TeleBot) -> None:
 def connect_telebot(repository: DBRepository, token: str) -> None:
 
     """
-    Позволяет подключиться к телеграм-боту.
-
-    - repository: экземпляр класса DBRepository. Необходим для
-                  подключения к БД пользователя чат-бота Telegram.
-    - token_bot: токен для подключения к чат-боту Telegram.
+    Подключается к Telegram-боту.
     """
 
     bot = TeleBot(
