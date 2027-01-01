@@ -1,34 +1,38 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
 
-[project]
+[tool.poetry]
 name = "engstudybot"
 version = "0.1.0"
 description = "Telegram-бот для изучения английского языка"
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = [
-    "lxml==5.1.0",
-    "psycopg2-binary==2.9.9",
-    "requests==2.32.5",
-    "SQLAlchemy==2.0.36",
-    "fake-headers==1.0.2",
-    "python-dotenv==1.0.1",
-    "beautifulsoup4==4.12.3",
-    "pyTelegramBotAPI==4.26.0",
-    "SQLAlchemy-Utils==0.41.2",
+packages = [
+    { include = "app" },
+    { include = "core" },
+    { include = "services" },
+    { include = "infra" },
 ]
 
-[project.optional-dependencies]
-dev = [
-    "pytest==8.2.0",
-    "pytest-cov==7.1.0",
-    "requests-mock==1.12.1",
-    "ruff==0.17.8",
-    "mypy==2.5.0",
-    "black==26.12.0",
-]
+[tool.poetry.dependencies]
+python = "^3.10"
+lxml = "==5.1.0"
+psycopg2-binary = "==2.9.9"
+requests = "==2.32.5"
+SQLAlchemy = "==2.0.36"
+fake-headers = "==1.0.2"
+python-dotenv = "==1.0.1"
+beautifulsoup4 = "==4.12.3"
+pyTelegramBotAPI = "==4.26.0"
+SQLAlchemy-Utils = "==0.41.2"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "==8.2.0"
+pytest-cov = "==7.1.0"
+requests-mock = "==1.12.1"
+ruff = "==0.17.8"
+mypy = "==2.5.0"
+black = "==24.10.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

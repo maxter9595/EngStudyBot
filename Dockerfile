@@ -1,10 +1,13 @@
-# --- builder: установка зависимостей ---
+# --- builder: установка зависимостей через Poetry ---
 FROM python:3.10-slim AS builder
+
+RUN pip install --no-cache-dir poetry
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+COPY pyproject.toml poetry.lock ./
+RUN poetry config virtualenvs.in-project true \
+    && poetry install --only main --no-root --no-interaction --no-ansi
 
 
 # --- runtime ---
@@ -17,7 +20,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY --from=builder /install /usr/local
+COPY --from=builder /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH" \
+    VIRTUAL_ENV="/app/.venv"
 
 COPY . .
 

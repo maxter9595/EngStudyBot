@@ -88,10 +88,12 @@ cp .env_example .env
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD` — доступ к PostgreSQL;
 - `TG_TOKEN` — токен Telegram-бота (получается у [@BotFather](https://t.me/BotFather)).
 
-### 2. Установка зависимостей
+### 2. Установка Poetry и зависимостей
+
+Установите [Poetry](https://python-poetry.org/docs/#installation) (2.x), затем:
 
 ```bash
-python -m pip install -e ".[dev]"
+poetry install --with dev
 ```
 
 ### 3. Запуск через Docker (рекомендуется)
@@ -107,14 +109,14 @@ docker compose up -d db pgadmin app
 При наличии локального PostgreSQL:
 
 ```bash
-python -m app.main
+poetry run python -m app.main
 ```
 
 ## Тесты
 
 ```bash
-pytest
-pytest --cov=. --cov-report=term
+poetry run pytest
+poetry run pytest --cov=. --cov-report=term
 ```
 
 Тесты требуют доступный PostgreSQL (переменная `TEST_DB_NAME`). Сетевые вызовы
@@ -123,9 +125,9 @@ pytest --cov=. --cov-report=term
 ## Линтеры и типизация
 
 ```bash
-ruff check .
-black --check .
-mypy app core services infra
+poetry run ruff check .
+poetry run black --check .
+poetry run mypy app core services infra
 ```
 
 ## Docker
