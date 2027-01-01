@@ -542,7 +542,7 @@ class Tests:
 
         monkeypatch.setattr(
             requests, 'get',
-            lambda url, headers=None: FakeResponse()
+            lambda url, headers=None, timeout=None: FakeResponse()
         )
 
         mp3_dict = self.test_parsing.receive_oxford_data(

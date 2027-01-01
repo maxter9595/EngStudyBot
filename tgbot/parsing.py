@@ -214,7 +214,7 @@ class Parsing:
 
         for url in oxford_url_list:
             headers = self.get_headers(os_, browser)
-            resp = requests.get(url, headers=headers)
+            resp = requests.get(url, headers=headers, timeout=10)
 
             if 200 <= int(resp.status_code) < 300:
                 soup = BeautifulSoup(
@@ -354,16 +354,16 @@ class Parsing:
             browser=browser
         )
 
-        word_list = []
-        for idx, word_dict in enumerate(promt_data):
-            if word_dict not in word_list:
-                word_list.append(word_dict)
-                word_list[idx].update(oxford_data)
+        word_list = [
+            {**word_dict, **oxford_data}
+            for word_dict in promt_data
+        ]
 
         if len(word_list) > 1:
-            for idx, word_dict in enumerate(word_list):
-                if word_dict.get('ru_word') is None:
-                    word_list.pop(idx)
+            word_list = [
+                word_dict for word_dict in word_list
+                if word_dict.get('ru_word') is not None
+            ]
 
         audio_downloaded = False
         for word_dict in word_list:

@@ -223,10 +223,15 @@ class DBRepository:
         word_data = self.get_words()
         user_data = self.get_users(user_id=user_id)
 
-        actual_user_id = user_data[0].get('user_id') if user_data else 0
+        if not user_data:
+            raise ValueError(
+                f'Пользователь {user_id} не найден в базе данных'
+            )
+
+        actual_user_id = user_data[0].get('user_id')
         words_id = [w.get('id') for w in word_data]
 
-        if not actual_user_id or not words_id:
+        if not words_id:
             return
 
         with self.session_scope() as session:
