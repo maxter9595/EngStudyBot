@@ -2,6 +2,8 @@ import os
 import random
 
 import pytest
+import requests
+import sqlalchemy as sq
 from dotenv import load_dotenv
 from sqlalchemy import Engine
 
@@ -43,6 +45,37 @@ TEST_USER_DICT = {
 }
 
 TEST_URL = 'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/t/tes/test_/test__gb_1.mp3'
+
+
+@pytest.fixture(scope='session')
+def base_db():
+    """
+    Создаёт тестовую БД, таблицы и базовые данные (pos, words) один раз за сессию.
+    """
+    db = DBCreation(
+        dbname=TEST_DBNAME,
+        user=USER,
+        password=PASSWORD,
+        host=HOST,
+        port=PORT
+    )
+    db.create_db()
+    db.create_tables()
+    db.prepare_pos()
+    db.prepare_words()
+    return db
+
+
+@pytest.fixture(autouse=True)
+def _reset_mutable_tables(base_db):
+    """
+    Изоляция состояния БД: очищаем изменяемые таблицы перед каждым тестом,
+    чтобы тесты не зависели от порядка выполнения.
+    """
+    engine = base_db.get_engine()
+    with engine.begin() as conn:
+        conn.execute(sq.text('TRUNCATE TABLE users_words, users CASCADE'))
+    yield
 
 
 class Tests:
@@ -306,6 +339,7 @@ class Tests:
     def test_prepare_user_word_pairs(self, user_dict: dict,
                                      expected_min_len: int) -> None:
         user_id = user_dict.get('user_id')
+        self.test_repository.add_user(user_dict=user_dict)
         self.test_repository.prepare_user_word_pairs(
             user_id=user_id
         )
@@ -318,11 +352,12 @@ class Tests:
         'user_dict,word_dict,expected_bool',
         ([TEST_USER_DICT, TEST_WORD_DICT, True],)
     )
-    def add_user_word(self, user_dict: dict, word_dict: dict,
-                      expected_bool: bool) -> None:
+    def test_add_user_word(self, user_dict: dict, word_dict: dict,
+                           expected_bool: bool) -> None:
         user_id = user_dict.get('user_id')
         en_word = word_dict.get('en_word')
 
+        self.test_repository.add_user(user_dict=user_dict)
         self.test_repository.add_user_word(
             user_id=user_id,
             data_dict=word_dict
@@ -339,11 +374,17 @@ class Tests:
         'user_dict,word_dict,expected_bool',
         ([TEST_USER_DICT, TEST_WORD_DICT, False],)
     )
-    def remove_user_word_test(self, user_dict: dict,
+    def test_remove_user_word(self, user_dict: dict,
                               word_dict: dict,
                               expected_bool: bool) -> None:
         user_id = user_dict.get('user_id')
         en_word = word_dict.get('en_word')
+
+        self.test_repository.add_user(user_dict=user_dict)
+        self.test_repository.add_user_word(
+            user_id=user_id,
+            data_dict=word_dict
+        )
         self.test_repository.remove_user_word(
             user_id=user_id,
             en_word=en_word
@@ -360,11 +401,17 @@ class Tests:
         'user_dict,word_dict,expected_bool',
         ([TEST_USER_DICT, TEST_WORD_DICT, False],)
     )
-    def delete_delete_user_word_pair(self, user_dict: dict,
-                                     word_dict: dict,
-                                     expected_bool: bool) -> None:
+    def test_delete_user_word_pair(self, user_dict: dict,
+                                   word_dict: dict,
+                                   expected_bool: bool) -> None:
         user_id = user_dict.get('user_id')
         en_word = word_dict.get('en_word')
+
+        self.test_repository.add_user(user_dict=user_dict)
+        self.test_repository.add_user_word(
+            user_id=user_id,
+            data_dict=word_dict
+        )
         self.test_repository.delete_user_word_pair(
             user_id=user_id,
             en_word=en_word
@@ -384,6 +431,8 @@ class Tests:
     def test_get_user_words(self, user_dict: dict,
                             expected_min_len: int) -> None:
         user_id = user_dict.get('user_id')
+        self.test_repository.add_user(user_dict=user_dict)
+        self.test_repository.prepare_user_word_pairs(user_id=user_id)
         actual_len = len(
             self.test_repository.get_user_words(user_id)
         )
@@ -396,6 +445,8 @@ class Tests:
     def test_get_unique_user_words(self, user_dict: dict,
                                    expected_min_len: int) -> None:
         user_id = user_dict.get('user_id')
+        self.test_repository.add_user(user_dict=user_dict)
+        self.test_repository.prepare_user_word_pairs(user_id=user_id)
         actual_len = len(
             self.test_repository.get_unique_user_words(user_id)
         )
@@ -422,11 +473,31 @@ class Tests:
          ['test', ['verb'], 'win', 'chrome', 'тестировать', True],
          ['test', ['adjective'], 'win', 'chrome', 'испытательный', True])
     )
-    def test_receive_promt_data(self, en_word: str,
+    def test_receive_promt_data(self, monkeypatch, en_word: str,
                                 pos_list: list,
                                 os_: str, browser: str,
                                 expected_translation: str,
                                 expected_bool: bool) -> None:
+
+        translations = {
+            'noun': 'испытание',
+            'verb': 'тестировать',
+            'adjective': 'испытательный',
+        }
+
+        def fake_get_promt_soup(self_, *args, **kwargs):
+            # truthy-объект имитирует успешный GET-запрос
+            return object()
+
+        def fake_parse_promt(self_, soup):
+            return {
+                pos: [{'word': translations[pos], 'transcription': None,
+                       'en_example': None, 'ru_example': None}]
+                for pos in translations
+            }
+
+        monkeypatch.setattr(Parsing, 'get_promt_soup', fake_get_promt_soup)
+        monkeypatch.setattr(Parsing, 'parse_promt', fake_parse_promt)
 
         word_data = self.test_parsing.receive_promt_data(
             en_word=en_word,
@@ -445,10 +516,23 @@ class Tests:
         'en_word,os_,browser,expected_mp3,expected_bool',
         (['test', 'win', 'chrome', TEST_URL, True],)
     )
-    def test_receive_oxford_data(self, en_word: str,
+    def test_receive_oxford_data(self, monkeypatch, en_word: str,
                                  os_: str, browser: str,
                                  expected_mp3: str,
                                  expected_bool: bool) -> None:
+
+        class FakeResponse:
+            status_code = 200
+            content = (
+                f'<div class="webtop"><div class="pron-uk">'
+                f'mp3={expected_mp3}"</div></div>'
+            ).encode('utf-8')
+
+        monkeypatch.setattr(
+            requests, 'get',
+            lambda url, headers=None: FakeResponse()
+        )
+
         mp3_dict = self.test_parsing.receive_oxford_data(
             en_word=en_word,
             os_=os_,
@@ -466,10 +550,36 @@ class Tests:
          ['test', ['verb'], 'win', 'chrome', 'тестировать', True],
          ['test', ['adjective'], 'win', 'chrome', 'испытательный', True])
     )
-    def test_get_word_info(self, en_word: str, pos_list: list,
+    def test_get_word_info(self, monkeypatch, en_word: str, pos_list: list,
                            os_: str, browser: str,
                            expected_translation: str,
                            expected_bool: bool) -> None:
+
+        translations = {
+            'noun': 'испытание',
+            'verb': 'тестировать',
+            'adjective': 'испытательный',
+        }
+
+        def fake_receive_promt_data(self_, en_word, pos_list, os_, browser,
+                                    attempts=3, error_timeout=5):
+            return [{
+                'en_word': en_word,
+                'ru_word': translations[pos_list[0]],
+                'en_trans': '',
+                'pos_name': pos_list[0],
+                'en_example': '',
+                'ru_example': '',
+            }]
+
+        def fake_receive_oxford_data(self_, en_word, os_, browser):
+            return {'mp_3_url': ''}
+
+        monkeypatch.setattr(Parsing, 'receive_promt_data',
+                            fake_receive_promt_data)
+        monkeypatch.setattr(Parsing, 'receive_oxford_data',
+                            fake_receive_oxford_data)
+
         word_data = self.test_parsing.get_word_info(
             en_word=en_word,
             pos_list=pos_list,

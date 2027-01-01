@@ -743,7 +743,7 @@ class DBRepository:
 
         if query_result:
             word_id = []
-            for _, word in query_result:
+            for word, _ in query_result:
                 word_id.append(word.id)
 
             engine = self.get_engine()
@@ -763,3 +763,5 @@ class DBRepository:
                     unique_words.append(word.en_word)
 
                 return unique_words
+
+        return []
