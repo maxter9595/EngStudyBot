@@ -1,23 +1,37 @@
-FROM python:3.10-slim
+# --- builder: установка зависимостей через Poetry ---
+FROM python:3.10-slim AS builder
 
-RUN apt-get update && apt-get install -y \
-    postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir poetry
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY pyproject.toml poetry.lock ./
+RUN poetry config virtualenvs.in-project true \
+    && poetry install --only main --no-root --no-interaction --no-ansi
 
-RUN pip install --no-cache-dir -r requirements.txt
+
+# --- runtime ---
+FROM python:3.10-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        postgresql-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 appuser
+
+WORKDIR /app
+
+COPY --from=builder /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH" \
+    VIRTUAL_ENV="/app/.venv"
 
 COPY . .
 
-RUN mkdir -p eng_audio_files_mp3 && chmod 755 eng_audio_files_mp3
+RUN mkdir -p /app/data/eng_audio_files_mp3 \
+    && chown -R appuser:appuser /app
 
-ENV HOST=db
-ENV PORT=5432
-ENV DB_NAME=EngStudyBot
-ENV DB_USER=postgres
-ENV DB_PASSWORD=postgres
+USER appuser
 
-CMD ["python", "main.py"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD ["python", "-c", "import app.main"]
+
+CMD ["python", "-m", "app.main"]
