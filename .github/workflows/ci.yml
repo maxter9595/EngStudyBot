@@ -69,34 +69,36 @@ jobs:
         run: |
           poetry run pytest -v --cov=. --cov-report=term
 
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: Test SSH connection
-        run: timeout 60s ssh -o ConnectTimeout=30 -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} echo "SSH OK"
-
-      - name: Deploy to server
-        env:
-          TG_TOKEN: ${{ secrets.TG_TOKEN }}
-        run: |
-          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
-            set -e
-            cd ~/EngStudyBot || exit
-
-            git fetch origin
-            git reset --hard origin/main
-
-            docker compose up -d --build db pgadmin app
-
-            echo 'Deployment completed successfully!'
-          "
+  # deploy: disabled until SSH is configured.
+  # Раскомментировать, когда SSH-доступ к серверу будет настроен.
+  # deploy:
+  #   needs: test
+  #   runs-on: ubuntu-latest
+  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  #
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #
+  #     - name: Setup SSH agent
+  #       uses: webfactory/ssh-agent@v0.9.0
+  #       with:
+  #         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+  #
+  #     - name: Test SSH connection
+  #       run: timeout 60s ssh -o ConnectTimeout=30 -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} echo "SSH OK"
+  #
+  #     - name: Deploy to server
+  #       env:
+  #         TG_TOKEN: ${{ secrets.TG_TOKEN }}
+  #       run: |
+  #         ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
+  #           set -e
+  #           cd ~/EngStudyBot || exit
+  #
+  #           git fetch origin
+  #           git reset --hard origin/main
+  #
+  #           docker compose up -d --build db pgadmin app
+  #
+  #           echo 'Deployment completed successfully!'
+  #         "
