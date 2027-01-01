@@ -2,6 +2,8 @@
 
 import os
 
+from sqlalchemy import URL
+
 REQUIRED_ENV_VARS = ("DB_NAME", "DB_USER", "DB_PASSWORD", "TG_TOKEN")
 
 DEFAULT_REDIS_URL = "redis://redis:6379/0"
@@ -50,3 +52,18 @@ def get_celery_broker_url() -> str:
 
 def get_celery_result_backend() -> str:
     return os.getenv("CELERY_RESULT_BACKEND", get_redis_url())
+
+
+def build_database_url() -> URL:
+    """
+    Собирает URL подключения к БД из переменных окружения (с экранированием
+    пароля через URL.create — как в infra.db).
+    """
+    return URL.create(
+        drivername="postgresql",
+        username=os.getenv("DB_USER", "postgres"),
+        password=os.getenv("DB_PASSWORD", ""),
+        host=os.getenv("HOST", "localhost"),
+        port=int(os.getenv("PORT", "5432")),
+        database=os.getenv("DB_NAME", "EngStudyBot"),
+    )

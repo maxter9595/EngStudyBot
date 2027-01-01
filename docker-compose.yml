@@ -69,6 +69,8 @@ services:
     build: .
     container_name: engstudybot_worker
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       db:
@@ -81,6 +83,20 @@ services:
     command:
       ["celery", "-A", "infra.celery_app", "worker", "-l", "info", "-Q", "default,broadcast,dlq"]
     restart: unless-stopped
+
+  migrate:
+    build: .
+    container_name: engstudybot_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_NAME: ${DB_NAME:-EngStudyBot}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      HOST: ${DB_HOST:-db}
+      PORT: ${DB_PORT:-5432}
+    command: ["alembic", "upgrade", "head"]
 
   prometheus:
     image: prom/prometheus:v2.53.0

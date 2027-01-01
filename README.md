@@ -172,6 +172,23 @@ pyTelegramBotAPI нет встроенного HTTP-сервера — испо�
 из `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD`). Дашборд `EngStudyBot`
 провижинится автоматически (`docker/grafana/`).
 
+## Миграции (Alembic)
+
+Схема БД управляется **Alembic** (`migrations/`). Первая миграция —
+`initial schema` (таблицы `pos`, `words`, `users`, `users_words`).
+
+```bash
+poetry run alembic upgrade head      # применить миграции
+poetry run alembic revision --autogenerate -m "..."  # новая миграция
+poetry run alembic downgrade base    # откатить
+```
+
+- `sqlalchemy.url` не хардкодится — URL строится из переменных окружения
+  (`app.config.build_database_url`).
+- В prod схема накатывается через `alembic upgrade head` (в `app.main`,
+  сервис `migrate` в compose); `create_all` остался только для тестов.
+- Для существующей БД, созданной до Alembic, выполните `alembic stamp head`.
+
 ## Docker
 
 - **multi-stage** сборка (builder → runtime);

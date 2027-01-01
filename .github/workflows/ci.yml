@@ -48,6 +48,15 @@ jobs:
       - name: Type check (mypy)
         run: poetry run mypy app core services infra
 
+      - name: Run migrations (Alembic)
+        env:
+          DB_NAME: TestEngStudyBot
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          HOST: localhost
+          PORT: 5432
+        run: poetry run alembic upgrade head
+
       - name: Run tests
         env:
           TEST_DB_NAME: TestEngStudyBot
