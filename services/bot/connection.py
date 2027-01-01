@@ -2,7 +2,7 @@
 
 import random
 
-from telebot import TeleBot, custom_filters, types
+from telebot import TeleBot, apihelper, custom_filters, types
 from telebot.storage import StateMemoryStorage
 
 from core.game import get_random_words, show_hint, show_target
@@ -398,6 +398,9 @@ def connect_telebot(repository: DBRepository, token: str) -> None:
     """
     Подключается к Telegram-боту.
     """
+
+    # Middleware в pyTelegramBotAPI нужно включить до инициализации TeleBot.
+    apihelper.ENABLE_MIDDLEWARE = True
 
     bot = TeleBot(token=token, state_storage=StateMemoryStorage())
 
