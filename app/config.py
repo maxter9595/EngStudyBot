@@ -2,7 +2,7 @@
 
 import os
 
-REQUIRED_ENV_VARS = ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'TG_TOKEN')
+REQUIRED_ENV_VARS = ("DB_NAME", "DB_USER", "DB_PASSWORD", "TG_TOKEN")
 
 
 def load_config() -> dict:
@@ -19,15 +19,14 @@ def load_config() -> dict:
     missing = [name for name in REQUIRED_ENV_VARS if not os.getenv(name)]
     if missing:
         raise ValueError(
-            'Отсутствуют обязательные переменные окружения: '
-            + ', '.join(missing)
+            "Отсутствуют обязательные переменные окружения: " + ", ".join(missing)
         )
 
     return {
-        'dbname': os.getenv(key='DB_NAME'),
-        'user': os.getenv(key='DB_USER'),
-        'password': os.getenv(key='DB_PASSWORD'),
-        'host': os.getenv(key='HOST', default='localhost'),
-        'port': os.getenv(key='PORT', default='5432'),
-        'token': os.getenv(key='TG_TOKEN'),
+        "dbname": os.getenv(key="DB_NAME"),
+        "user": os.getenv(key="DB_USER"),
+        "password": os.getenv(key="DB_PASSWORD"),
+        "host": os.getenv(key="HOST", default="localhost"),
+        "port": os.getenv(key="PORT", default="5432"),
+        "token": os.getenv(key="TG_TOKEN"),
     }

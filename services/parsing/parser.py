@@ -18,9 +18,15 @@ class Parsing:
         """
         return Headers(os=os_, browser=browser).generate()
 
-    def get_promt_soup(self, promt_url: str, en_word: str,
-                       os_: str, browser: str, attempts: int,
-                       error_timeout: int) -> Optional[BeautifulSoup]:
+    def get_promt_soup(
+        self,
+        promt_url: str,
+        en_word: str,
+        os_: str,
+        browser: str,
+        attempts: int,
+        error_timeout: int,
+    ) -> Optional[BeautifulSoup]:
         """
         Выводит экземпляр класса BeautifulSoup (при удачном GET-запросе).
         """
@@ -31,20 +37,21 @@ class Parsing:
                     resp = requests.get(
                         url=promt_url + en_word,
                         timeout=10,
-                        headers=self.get_headers(os_, browser)
+                        headers=self.get_headers(os_, browser),
                     )
-                    return BeautifulSoup(
-                        markup=resp.content,
-                        features="lxml"
-                    )
-                except (requests.exceptions.ConnectTimeout,
-                        requests.exceptions.ReadTimeout,
-                        requests.exceptions.ConnectionError):
-                    print(f'requests.exceptions: {promt_url + en_word}')
+                    return BeautifulSoup(markup=resp.content, features="lxml")
+                except (
+                    requests.exceptions.ConnectTimeout,
+                    requests.exceptions.ReadTimeout,
+                    requests.exceptions.ConnectionError,
+                ):
+                    print(f"requests.exceptions: {promt_url + en_word}")
                     time.sleep(error_timeout)
                     attempt_count += 1
             else:
                 return None
+
+        return None
 
     def parse_promt(self, soup: BeautifulSoup) -> dict:
         """
@@ -56,63 +63,68 @@ class Parsing:
         """
         pos_dict = {}
         for item in soup.findAll(name="div", attrs={"class": "cforms_result"}):
-            for item2 in item.findAll(name="div", attrs={'translation-item'}):
+            for item2 in item.findAll(name="div", attrs={"translation-item"}):
 
-                pos = item. \
-                    find("span", attrs={"class": "ref_psp"}).text
-                word = item2. \
-                    find('span', attrs={'class': 'result_only sayWord'}).text
+                pos = item.find("span", attrs={"class": "ref_psp"}).text
+                word = item2.find("span", attrs={"class": "result_only sayWord"}).text
 
                 try:
-                    en_example = item2. \
-                        find('div', attrs={'class': 'samSource'}).text
-                    ru_example = item2. \
-                        find('div', attrs={'class': 'samTranslation'}).text
+                    en_example = item2.find("div", attrs={"class": "samSource"}).text
+                    ru_example = item2.find(
+                        "div", attrs={"class": "samTranslation"}
+                    ).text
                 except AttributeError:
                     en_example, ru_example = None, None
 
                 try:
-                    trans = item. \
-                        find('span', attrs={'class': 'transcription'}).text
+                    trans = item.find("span", attrs={"class": "transcription"}).text
                 except AttributeError:
                     trans = None
 
                 if pos not in pos_dict:
-                    pos_dict[pos] = [{
-                        'word': word,
-                        'transcription': trans,
-                        'en_example': en_example,
-                        'ru_example': ru_example
-                    }]
+                    pos_dict[pos] = [
+                        {
+                            "word": word,
+                            "transcription": trans,
+                            "en_example": en_example,
+                            "ru_example": ru_example,
+                        }
+                    ]
                 else:
-                    pos_dict[pos].append({
-                        'word': word,
-                        'transcription': trans,
-                        'en_example': en_example,
-                        'ru_example': ru_example
-                    })
+                    pos_dict[pos].append(
+                        {
+                            "word": word,
+                            "transcription": trans,
+                            "en_example": en_example,
+                            "ru_example": ru_example,
+                        }
+                    )
 
         return pos_dict
 
-    def receive_promt_data(self, en_word: str, pos_list: list,
-                           os_: str, browser: str,
-                           attempts: int = 3,
-                           error_timeout: int = 5) -> list[dict]:
+    def receive_promt_data(
+        self,
+        en_word: str,
+        pos_list: list,
+        os_: str,
+        browser: str,
+        attempts: int = 3,
+        error_timeout: int = 5,
+    ) -> list[dict]:
         """
         Выводит перевод английского слова в разрезе отдельных частей речи.
         """
         soup = self.get_promt_soup(
-            promt_url='https://www.online-translator.com/translation/english-russian/',
+            promt_url="https://www.online-translator.com/translation/english-russian/",
             en_word=en_word,
             os_=os_,
             browser=browser,
             attempts=attempts,
-            error_timeout=error_timeout
+            error_timeout=error_timeout,
         )
 
-        if not soup:
-            dict_translation = None
-        else:
+        dict_translation = {}
+        if soup:
             dict_translation = {en_word: self.parse_promt(soup)}
 
         word_data = []
@@ -124,38 +136,43 @@ class Parsing:
                 dict_pos = {}
 
             if dict_pos:
-                word_data.append({
-                    'en_word': en_word,
-                    'ru_word': dict_pos.get('word'),
-                    'en_trans': dict_pos.get('transcription'),
-                    'pos_name': pos,
-                    'en_example': dict_pos.get('en_example'),
-                    'ru_example': dict_pos.get('ru_example'),
-                })
+                word_data.append(
+                    {
+                        "en_word": en_word,
+                        "ru_word": dict_pos.get("word"),
+                        "en_trans": dict_pos.get("transcription"),
+                        "pos_name": pos,
+                        "en_example": dict_pos.get("en_example"),
+                        "ru_example": dict_pos.get("ru_example"),
+                    }
+                )
 
         if word_data:
             return word_data
-        return [{
-            'en_word': en_word,
-            'en_trans': '',
-            'ru_word': None,
-            'pos_name': 'unidentified',
-            'en_example': 'No example',
-            'ru_example': 'Пример отсутствует',
-        }]
+        return [
+            {
+                "en_word": en_word,
+                "en_trans": "",
+                "ru_word": None,
+                "pos_name": "unidentified",
+                "en_example": "No example",
+                "ru_example": "Пример отсутствует",
+            }
+        ]
 
-    def receive_oxford_data(self, en_word: str, os_: str,
-                            browser: str) -> dict:
+    def receive_oxford_data(self, en_word: str, os_: str, browser: str) -> dict:
         """
         Выводит ссылку на MP3-файл с произношением английского слова.
         """
-        oxford_url = f'https://www.oxfordlearnersdictionaries.com/definition/english/{en_word}'
+        oxford_url = (
+            f"https://www.oxfordlearnersdictionaries.com/definition/english/{en_word}"
+        )
 
         oxford_url_list = [
             oxford_url,
             oxford_url + "_1",
             oxford_url + "_2",
-            oxford_url + "_3"
+            oxford_url + "_3",
         ]
 
         for url in oxford_url_list:
@@ -163,25 +180,16 @@ class Parsing:
             resp = requests.get(url, headers=headers, timeout=10)
 
             if 200 <= int(resp.status_code) < 300:
-                soup = BeautifulSoup(
-                    markup=resp.content,
-                    features="lxml"
-                )
+                soup = BeautifulSoup(markup=resp.content, features="lxml")
 
                 for item in soup.findAll(name="div", attrs={"class": "webtop"}):
                     try:
-                        mp3_find = item.find(
-                            name='div',
-                            attrs={'class': 'pron-uk'}
-                        )
+                        mp3_find = item.find(name="div", attrs={"class": "pron-uk"})
 
-                        mp_3_url = re.search(
-                            pattern=r"mp3=(.+mp3.)",
-                            string=str(mp3_find)
-                        ).group(1)
-
-                        mp_3_url = mp_3_url. \
-                            replace('"', '')
+                        match = re.search(pattern=r"mp3=(.+mp3.)", string=str(mp3_find))
+                        if not match:
+                            continue
+                        mp_3_url = match.group(1).replace('"', "")
 
                         if mp_3_url:
                             return {"mp_3_url": mp_3_url}
@@ -189,12 +197,17 @@ class Parsing:
                     except AttributeError:
                         pass
 
-        return {"mp_3_url": ''}
+        return {"mp_3_url": ""}
 
-    def write_mp3(self, url: str, file_path: str,
-                  os_: str, browser: str,
-                  attempts: int,
-                  error_timeout: int) -> bool:
+    def write_mp3(
+        self,
+        url: str,
+        file_path: str,
+        os_: str,
+        browser: str,
+        attempts: int,
+        error_timeout: int,
+    ) -> bool:
         """
         Читает MP3-файл по URL-ссылке и записывает его по заданному пути.
         """
@@ -203,25 +216,32 @@ class Parsing:
             if attempts >= attempt_count:
                 try:
                     resp = requests.get(
-                        url=url,
-                        headers=self.get_headers(os_, browser),
-                        timeout=10
+                        url=url, headers=self.get_headers(os_, browser), timeout=10
                     )
                     resp.raise_for_status()
                     with open(file_path, "wb") as file:
                         file.write(resp.content)
                     return True
-                except (requests.exceptions.ConnectTimeout,
-                        requests.exceptions.ReadTimeout,
-                        requests.exceptions.ConnectionError):
-                    print(f'requests.exceptions: {url}')
+                except (
+                    requests.exceptions.ConnectTimeout,
+                    requests.exceptions.ReadTimeout,
+                    requests.exceptions.ConnectionError,
+                ):
+                    print(f"requests.exceptions: {url}")
                     time.sleep(error_timeout)
             else:
                 return False
 
-    def write_user_mp3(self, en_word: str, mp_3_url: str,
-                       transcription: str, os_: str,
-                       browser: str) -> str:
+        return False
+
+    def write_user_mp3(
+        self,
+        en_word: str,
+        mp_3_url: str | None,
+        transcription: str,
+        os_: str,
+        browser: str,
+    ) -> str | None:
         """
         Записывает MP3-файл в папку eng_audio_files_mp3 (если его ещё нет).
         Возвращает путь к файлу.
@@ -232,12 +252,9 @@ class Parsing:
             else:
                 mp3_name = f"{en_word}.mp3"
 
-            mp3_name = re.sub(r'[<>:"/\\|?*]', '', mp3_name)
+            mp3_name = re.sub(r'[<>:"/\\|?*]', "", mp3_name)
 
-            mp3_path = os.path.join(
-                get_audio_dir(),
-                mp3_name
-            )
+            mp3_path = os.path.join(get_audio_dir(), mp3_name)
 
             if not os.path.exists(mp3_path):
                 success = self.write_mp3(
@@ -246,55 +263,49 @@ class Parsing:
                     os_=os_,
                     browser=browser,
                     attempts=3,
-                    error_timeout=10
+                    error_timeout=10,
                 )
                 if success:
-                    print(f'Аудиофайл сохранен: {mp3_path}')
+                    print(f"Аудиофайл сохранен: {mp3_path}")
                     return mp3_path
-                print(f'Не удалось скачать аудиофайл: {mp_3_url}')
+                print(f"Не удалось скачать аудиофайл: {mp_3_url}")
                 return None
-            print(f'Аудиофайл уже существует: {mp3_path}')
+            print(f"Аудиофайл уже существует: {mp3_path}")
             return mp3_path
         return None
 
-    def get_word_info(self, en_word: str, pos_list: list,
-                      os_: str, browser: str) -> list[dict]:
+    def get_word_info(
+        self, en_word: str, pos_list: list, os_: str, browser: str
+    ) -> list[dict]:
         """
         Выводит обобщающую информацию об английском слове.
         """
         promt_data = self.receive_promt_data(
-            en_word=en_word,
-            pos_list=pos_list,
-            os_=os_,
-            browser=browser
+            en_word=en_word, pos_list=pos_list, os_=os_, browser=browser
         )
 
         oxford_data = self.receive_oxford_data(
-            en_word=en_word,
-            os_=os_,
-            browser=browser
+            en_word=en_word, os_=os_, browser=browser
         )
 
-        word_list = [
-            {**word_dict, **oxford_data}
-            for word_dict in promt_data
-        ]
+        word_list = [{**word_dict, **oxford_data} for word_dict in promt_data]
 
         if len(word_list) > 1:
             word_list = [
-                word_dict for word_dict in word_list
-                if word_dict.get('ru_word') is not None
+                word_dict
+                for word_dict in word_list
+                if word_dict.get("ru_word") is not None
             ]
 
         audio_downloaded = False
         for word_dict in word_list:
-            if word_dict.get('mp_3_url') and not audio_downloaded:
+            if word_dict.get("mp_3_url") and not audio_downloaded:
                 mp3_path = self.write_user_mp3(
-                    en_word=word_dict.get('en_word'),
-                    mp_3_url=word_dict.get('mp_3_url'),
-                    transcription=word_dict.get('en_trans'),
+                    en_word=word_dict.get("en_word"),  # type: ignore[arg-type]
+                    mp_3_url=word_dict.get("mp_3_url"),
+                    transcription=word_dict.get("en_trans"),  # type: ignore[arg-type]
                     os_=os_,
-                    browser=browser
+                    browser=browser,
                 )
                 if mp3_path:
                     audio_downloaded = True

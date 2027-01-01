@@ -16,10 +16,13 @@ def check_word_letters(word: str, eng_bool: bool = True) -> bool:
     - bool: True, если все буквы соответствуют выбранному алфавиту.
     """
 
-    if eng_bool:
-        letter_condition = lambda letter: letter in ascii_letters
-    else:
-        letter_condition = lambda letter: re.match('[а-яА-ЯёЁ]', letter)
+    def is_english(letter: str) -> bool:
+        return letter in ascii_letters
+
+    def is_russian(letter: str) -> bool:
+        return bool(re.match("[а-яА-ЯёЁ]", letter))
+
+    letter_condition = is_english if eng_bool else is_russian
 
     for letter in word:
         if letter.isalpha() and letter_condition(letter):

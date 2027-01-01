@@ -18,6 +18,6 @@ def lookup_word(en_word: str, pos_list: list) -> list[dict]:
     return parsing.get_word_info(
         en_word=en_word,
         pos_list=pos_list,
-        os_='win',
-        browser='chrome',
+        os_="win",
+        browser="chrome",
     )

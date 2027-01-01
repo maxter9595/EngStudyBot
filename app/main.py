@@ -9,22 +9,13 @@ from services.bot.connection import connect_telebot
 
 
 def main_function(
-    dbname: str,
-    user: str,
-    password: str,
-    host: str,
-    port: str,
-    token: str
+    dbname: str, user: str, password: str, host: str, port: str, token: str
 ) -> None:
 
-    print('ПОДКЛЮЧЕНИЕ К БАЗЕ ДАННЫХ...')
+    print("ПОДКЛЮЧЕНИЕ К БАЗЕ ДАННЫХ...")
 
     database = DBCreation(
-        dbname=dbname,
-        user=user,
-        password=password,
-        host=host,
-        port=port
+        dbname=dbname, user=user, password=password, host=host, port=port
     )
 
     if not database.exists_db():
@@ -36,21 +27,14 @@ def main_function(
         database.prepare_words()
 
     repository = DBRepository(
-        dbname=dbname,
-        user=user,
-        password=password,
-        host=host,
-        port=port
+        dbname=dbname, user=user, password=password, host=host, port=port
     )
 
-    print('ПОДКЛЮЧЕНИЕ К ЧАТ-БОТУ...')
+    print("ПОДКЛЮЧЕНИЕ К ЧАТ-БОТУ...")
 
-    connect_telebot(
-        repository=repository,
-        token=token
-    )
+    connect_telebot(repository=repository, token=token)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     load_dotenv()
     main_function(**load_config())

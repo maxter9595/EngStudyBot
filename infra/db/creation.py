@@ -12,15 +12,21 @@ from infra.storage import get_database_csv_path
 
 class DBCreation:
 
-    def __init__(self, dbname: str, user: str, password: str,
-                 host: str = 'localhost', port: str = '5432'):
+    def __init__(
+        self,
+        dbname: str,
+        user: str,
+        password: str,
+        host: str = "localhost",
+        port: str = "5432",
+    ):
 
         self.dbname = dbname
         self.user = user
         self.password = password
         self.host = host
         self.port = port
-        self._engine = None
+        self._engine: Engine | None = None
 
     def get_engine(self) -> Engine:
         """
@@ -31,7 +37,7 @@ class DBCreation:
         """
         if self._engine is None:
             url = URL.create(
-                drivername='postgresql',
+                drivername="postgresql",
                 username=self.user,
                 password=self.password,
                 host=self.host,
@@ -81,17 +87,19 @@ class DBCreation:
         """Заполняет таблицу pos (идемпотентно)."""
         with self.session_scope() as session:
             if session.query(Pos).count() == 0:
-                session.add_all([
-                    Pos(pos_name='noun'),
-                    Pos(pos_name='verb'),
-                    Pos(pos_name='adjective'),
-                    Pos(pos_name='unidentified'),
-                ])
+                session.add_all(
+                    [
+                        Pos(pos_name="noun"),
+                        Pos(pos_name="verb"),
+                        Pos(pos_name="adjective"),
+                        Pos(pos_name="unidentified"),
+                    ]
+                )
 
     def get_pos(self) -> list[dict]:
         with self.session_scope() as session:
             return [
-                {'id': pos.id, 'pos_name': pos.pos_name}
+                {"id": pos.id, "pos_name": pos.pos_name}
                 for pos in session.query(Pos).all()
             ]
 
@@ -106,23 +114,25 @@ class DBCreation:
             data = list(csv.reader(f))
 
         self.prepare_pos()
-        pos_by_name = {p['pos_name']: p['id'] for p in self.get_pos()}
+        pos_by_name = {p["pos_name"]: p["id"] for p in self.get_pos()}
 
         rows = []
         for word_dict in data[1:]:
             pos_name = word_dict[1]
             if pos_name not in pos_by_name:
                 continue
-            rows.append({
-                'en_word': word_dict[0],
-                'en_trans': word_dict[5],
-                'mp_3_url': word_dict[3],
-                'id_pos': pos_by_name[pos_name],
-                'ru_word': word_dict[4],
-                'en_example': word_dict[6],
-                'ru_example': word_dict[7],
-                'is_added_by_users': False,
-            })
+            rows.append(
+                {
+                    "en_word": word_dict[0],
+                    "en_trans": word_dict[5],
+                    "mp_3_url": word_dict[3],
+                    "id_pos": pos_by_name[pos_name],
+                    "ru_word": word_dict[4],
+                    "en_example": word_dict[6],
+                    "ru_example": word_dict[7],
+                    "is_added_by_users": False,
+                }
+            )
 
         if rows:
             with self.session_scope() as session:

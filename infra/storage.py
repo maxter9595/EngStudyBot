@@ -3,9 +3,9 @@
 import os
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(PROJECT_ROOT, 'data')
-AUDIO_DIR = os.path.join(DATA_DIR, 'eng_audio_files_mp3')
-DATABASE_CSV_PATH = os.path.join(DATA_DIR, 'database_csv', 'database.csv')
+DATA_DIR = os.path.join(PROJECT_ROOT, "data")
+AUDIO_DIR = os.path.join(DATA_DIR, "eng_audio_files_mp3")
+DATABASE_CSV_PATH = os.path.join(DATA_DIR, "database_csv", "database.csv")
 
 
 def get_audio_dir() -> str:

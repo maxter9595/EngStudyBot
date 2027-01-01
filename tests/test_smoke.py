@@ -14,18 +14,18 @@ from core.game import get_random_words
 # Модули, которые должны импортироваться без побочных эффектов
 # (подключения к БД или сети на этапе импорта быть не должно).
 IMPORTABLE_MODULES = [
-    'app.main',
-    'app.config',
-    'core.game',
-    'core.word_validator',
-    'infra.storage',
-    'infra.db.models',
-    'infra.db.creation',
-    'infra.db.repository',
-    'services.bot.connection',
-    'services.bot.messages',
-    'services.parsing.parser',
-    'services.dictionary',
+    "app.main",
+    "app.config",
+    "core.game",
+    "core.word_validator",
+    "infra.storage",
+    "infra.db.models",
+    "infra.db.creation",
+    "infra.db.repository",
+    "services.bot.connection",
+    "services.bot.messages",
+    "services.parsing.parser",
+    "services.dictionary",
 ]
 
 
@@ -35,26 +35,26 @@ def test_import_all_modules():
 
 
 def test_load_config_success(monkeypatch):
-    monkeypatch.setenv('DB_NAME', 'engstudybot')
-    monkeypatch.setenv('DB_USER', 'postgres')
-    monkeypatch.setenv('DB_PASSWORD', 'secret')
-    monkeypatch.setenv('TG_TOKEN', '123:abc')
-    monkeypatch.delenv('HOST', raising=False)
-    monkeypatch.delenv('PORT', raising=False)
+    monkeypatch.setenv("DB_NAME", "engstudybot")
+    monkeypatch.setenv("DB_USER", "postgres")
+    monkeypatch.setenv("DB_PASSWORD", "secret")
+    monkeypatch.setenv("TG_TOKEN", "123:abc")
+    monkeypatch.delenv("HOST", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
 
     from app.config import load_config
 
     cfg = load_config()
-    assert cfg['dbname'] == 'engstudybot'
-    assert cfg['user'] == 'postgres'
-    assert cfg['password'] == 'secret'
-    assert cfg['token'] == '123:abc'
-    assert cfg['host'] == 'localhost'
-    assert cfg['port'] == '5432'
+    assert cfg["dbname"] == "engstudybot"
+    assert cfg["user"] == "postgres"
+    assert cfg["password"] == "secret"
+    assert cfg["token"] == "123:abc"
+    assert cfg["host"] == "localhost"
+    assert cfg["port"] == "5432"
 
 
 def test_load_config_missing_required(monkeypatch):
-    for name in ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'TG_TOKEN'):
+    for name in ("DB_NAME", "DB_USER", "DB_PASSWORD", "TG_TOKEN"):
         monkeypatch.delenv(name, raising=False)
 
     from app.config import load_config
@@ -66,11 +66,11 @@ def test_load_config_missing_required(monkeypatch):
 def _word_db(count: int) -> list:
     return [
         {
-            'en_word': f'word{i}',
-            'ru_word': f'слово{i}',
-            'en_trans': f'[word{i}]',
-            'en_example': f'Example {i}',
-            'ru_example': f'Пример {i}',
+            "en_word": f"word{i}",
+            "ru_word": f"слово{i}",
+            "en_trans": f"[word{i}]",
+            "en_example": f"Example {i}",
+            "ru_example": f"Пример {i}",
         }
         for i in range(count)
     ]
@@ -85,7 +85,7 @@ def test_get_random_words_single():
     assert result is not None
     assert len(result) == 6
     target_word, translate, others, transcription, en_example, ru_example = result
-    assert target_word == 'word0'
+    assert target_word == "word0"
     assert len(others) == 3
 
 
