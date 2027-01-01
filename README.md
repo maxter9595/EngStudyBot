@@ -171,7 +171,8 @@ poetry run pre-commit run --all-files
 Метрики (`infra/metrics.py`, `prometheus-client`) экспортируются на
 `/metrics` через отдельный HTTP-endpoint на порту **8001** (у
 pyTelegramBotAPI нет встроенного HTTP-сервера — используется
-`start_http_server` в daemon-потоке).
+`start_http_server` в daemon-потоке). Метрики задач (`celery_tasks_total`)
+считаются в **worker**-процессе и экспортируются на порту **8002**.
 
 Счётчики/гистограммы:
 
