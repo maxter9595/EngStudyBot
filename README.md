@@ -40,6 +40,34 @@ flowchart TD
     Storage --> Files[(data/<br/>database.csv + mp3)]
 ```
 
+Основной флоу (добавление слова):
+
+```mermaid
+sequenceDiagram
+    actor U as Пользователь
+    participant B as Bot<br/>(services.bot)
+    participant D as Dictionary
+    participant P as Parsing
+    participant Promt as Promt
+    participant Oxford as Oxford
+    participant DB as PostgreSQL
+    participant C as Celery
+
+    U->>B: «Добавить слово»
+    B->>D: lookup_word(en_word)
+    D->>P: receive_promt_data
+    P->>Promt: GET .../english-russian/{word}
+    Promt-->>P: перевод, транскрипция, примеры
+    D->>P: receive_oxford_data
+    P->>Oxford: GET .../definition/english/{word}
+    Oxford-->>P: mp3_url
+    P-->>D: word info
+    D-->>B: word info
+    B->>DB: add_user_word
+    B->>C: send_message_task.delay (async)
+    C-->>B: (ответ — асинхронно)
+```
+
 Слои:
 
 - **app/** — точка входа (`app.main`) и конфигурация (`app.config`, чтение и
