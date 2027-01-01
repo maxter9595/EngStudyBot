@@ -161,6 +161,9 @@ poetry run pytest --cov=. --cov-report=term
 Тесты требуют доступный PostgreSQL (переменная `TEST_DB_NAME`). Сетевые вызовы
 (Promt/Oxford) замоканы, БД изолируется очисткой таблиц перед каждым тестом.
 
+- Покрытие: **≥ 70%** (`--cov-fail-under=70` в `pyproject.toml`), на последнем прогоне — **75.28%** (63 теста).
+- Фабрики для фикстур — `factory_boy` (`tests/factories.py`: `PosFactory`, `WordsFactory`, `UsersFactory`, `UsersWordsFactory`).
+
 ## Линтеры и типизация
 
 ```bash
@@ -243,6 +246,12 @@ GitHub Actions (`.github/workflows/ci.yml`):
 
 - **test** — прогон тестов на PostgreSQL (ruff/black/mypy, alembic, pytest);
 - **deploy** — отключён (закомментирован) до настройки SSH-доступа к серверу.
+
+Также в CI:
+- матрица Python **3.10 / 3.11 / 3.12**;
+- `pip-audit` (аудит зависимостей; `continue-on-error` — транзитивные CVE в `filelock`/`soupsieve` требуют Python 3.11+);
+- `bandit` (статический анализ безопасности);
+- сборка Docker-образа (`docker build`).
 
 ## Лимиты и ограничения
 
